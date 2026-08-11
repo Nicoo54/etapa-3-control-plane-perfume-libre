@@ -74,14 +74,14 @@ function SidebarInner() {
         {/* Header / Logo del Sidebar */}
         <div className="h-16 flex items-center px-4 border-b border-border min-w-[256px]">
           <div className="w-10 h-10 flex items-center justify-center shrink-0">
-            <Activity className="h-7 w-7 text-primary" />
+            <LayoutDashboard className="h-7 w-7 text-primary" />
           </div>
           <h1
             className={`text-xl font-bold text-primary ml-3 whitespace-nowrap transition-opacity duration-300 ${
               expanded ? "opacity-100" : "opacity-0"
             }`}
           >
-            Analytics
+            Control
           </h1>
         </div>
 
