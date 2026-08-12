@@ -14,7 +14,7 @@ Este documento define los endpoints que el **Control Plane** necesita consumir d
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -35,10 +35,14 @@ _Ninguno._
 
 **Método:** `GET`  
 **Ruta:** `/api/admin/usuarios/:id`  
-**Descripción:** Detalle del comprador y su historial de ordenes
+**Descripción:** Devuelve la cantidad de compras totales y su cantidad de direcciones
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
+
+**Parámetros de Ruta (Path Params):**
+
+- `id` _(string)_: El identificador único del usuario/comprador para filtrar los datos.
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -49,7 +53,6 @@ _Ninguno._
 [
   {
     "comprasTotales": 15,
-    "gastadoTotal": 150000,
     "direcciones": 3
   }
 ]
@@ -67,7 +70,7 @@ _Ninguno._
 **Descripción:** Devuelve lista con informacion basica de una orden
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -100,7 +103,7 @@ _Ninguno._
 **Descripción:** Devuelve informacion detallada de una orden
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -156,7 +159,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -185,7 +188,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -216,7 +219,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -239,7 +242,11 @@ _Ninguno._
 **Descripción:** Devuelve un resumen de la actividad de ventas de un usuario utilizando su `userId` de Clerk.
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
+
+**Parámetros de Ruta (Path Params):**
+
+- `id` _(string)_: El identificador único del usuario/comprador para filtrar los datos.
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -250,8 +257,7 @@ _Ninguno._
 [
   {
     "productosActivos": 45,
-    "ventasTotales": 128,
-    "ingresos": 4500000
+    "ventasTotales": 128
   }
 ]
 ```
@@ -269,7 +275,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -305,7 +311,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -334,7 +340,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -363,7 +369,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -394,7 +400,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -420,7 +426,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -436,14 +442,14 @@ _Ninguno._
 ]
 ```
 
-### 4.2 Obtener estadísticas de un comprador
+### 4.2 Obtener estadísticas de un vendedor
 
 **Método:** `GET`  
-**Ruta:** `/api/admin/usuarios/:id/metricas`  
+**Ruta:** `/api/admin/vendedores/:id/metricas`  
 **Descripción:** Calificacion del vendedor y cant de reportes recibidos
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -459,7 +465,7 @@ _Ninguno._
 ]
 ```
 
-**Escenario 2: El usuario no es un comprador (404 Not Found)**
+**Escenario 2: El usuario no es un vendedor (404 Not Found)**
 
 > [!NOTE]
 > Si el ID de Clerk proporcionado no existe en su tabla de usuarios, deben retornar un status 404. El Control Plane entenderá automáticamente que es un comprador normal y ocultará el panel de vendedor.
@@ -472,7 +478,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -499,7 +505,7 @@ _Ninguno._
 **Descripción:** Obtiene la información ampliada de un reporte específico para la vista de moderación.
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -527,7 +533,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]` (definir key)
+- `api-key`: `[key]`
 
 **Body Requerido (Request):**
 El cuerpo de la petición acepta un objeto con las siguientes opciones estrictas:
@@ -563,3 +569,36 @@ _Ejemplo de JSON enviado (`application/json`):_
 
 > [!NOTE]
 > Si el reporte no se encuentra, deben retornar un status 404. El Control Plane entenderá automáticamente que el id no existe o esta incorrecto.
+
+### 4.6 Obtener estadísticas de un comprador
+
+**Método:** `GET`  
+**Ruta:** `/api/admin/compradores/:id/metricas`  
+**Descripción:** Retorna el comportamiento del comprador dentro del ecosistema de reseñas y reportes.
+**Headers Requeridos:**
+
+- `api-key`: `[key]`
+
+**Parámetros de Ruta (Path Params):**
+
+- `id` _(string)_: El identificador único del usuario/comprador para filtrar los datos.
+
+**Body Requerido (Request):**
+_Ninguno._
+
+**Escenario 1: El usuario es un comprador (200 OK):**
+
+```json
+[
+  {
+    "calificacionesEnviadas": 20,
+    "reportesEnviados": 5,
+    "calificacionPromedioDada": 4.8
+  }
+]
+```
+
+**Escenario 2: El usuario no es un comprador (404 Not Found)**
+
+> [!NOTE]
+> Si el ID de Clerk proporcionado no existe en su tabla de usuarios, deben retornar un status 404.

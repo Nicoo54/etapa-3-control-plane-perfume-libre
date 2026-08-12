@@ -1,22 +1,23 @@
-import {
-  banearUsuario,
-  desbanearUsuario,
-  obtenerDetalleUsuario,
-} from "@/lib/api/usuarios";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { obtenerDetalleUsuario } from "@/lib/api/usuarios";
+import { notFound } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowLeft,
-  Ban,
-  CheckCircle,
-  ShieldAlert,
+  Calendar,
+  Mail,
+  Shield,
   ShoppingBag,
   Store,
+  Star,
+  MapPin,
+  Package,
+  AlertTriangle,
+  MessageSquareWarning,
 } from "lucide-react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { formatearDinero } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { UsuarioAcciones } from "@/components/usuarios/UsuarioAcciones";
 
 export const dynamic = "force-dynamic";
 
@@ -30,212 +31,181 @@ export default async function DetalleUsuarioPage({
 
   if (!usuario) notFound();
 
-  async function handleBan() {
-    "use server";
-    await banearUsuario(id);
-  }
-
-  async function handleUnban() {
-    "use server";
-    await desbanearUsuario(id);
-  }
-
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 max-w-5xl mx-auto">
-      {/* HEADER */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/usuarios">
-            <Button variant="outline" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
+    <div className="space-y-6 animate-in fade-in duration-300 max-w-5xl mx-auto">
+      <Link
+        href="/usuarios"
+        className={buttonVariants({ variant: "ghost", size: "sm" })}
+      >
+        <ArrowLeft className="w-4 h-4 mr-2" /> Volver a Usuarios
+      </Link>
+
+      <div className="p-6 bg-card border border-border rounded-xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="flex items-center space-x-4">
+          <div className="w-16 h-16 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border border-primary/20 shrink-0">
+            {usuario.nombre.charAt(0).toUpperCase()}
+          </div>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">
-              {usuario.nombre}
-            </h2>
-            <p className="text-sm text-muted-foreground font-mono">
-              {usuario.id}
-            </p>
+            <div className="flex items-center space-x-3 mb-1">
+              <h1 className="text-2xl font-bold text-foreground">
+                {usuario.nombre}
+              </h1>
+              <Badge
+                variant={usuario.rol === "Admin" ? "default" : "secondary"}
+              >
+                {usuario.rol === "Admin" && <Shield className="w-3 h-3 mr-1" />}
+                {usuario.rol}
+              </Badge>
+              <Badge
+                variant={
+                  usuario.estado === "Activo" ? "outline" : "destructive"
+                }
+              >
+                {usuario.estado}
+              </Badge>
+            </div>
+            <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Mail className="w-3.5 h-3.5" /> {usuario.email}
+              </span>
+              <span className="flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5" />{" "}
+                {new Date(usuario.fechaRegistro).toLocaleDateString("es-AR")}
+              </span>
+              <span>
+                ID:{" "}
+                <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                  {usuario.id}
+                </code>
+              </span>
+            </div>
           </div>
         </div>
-        <div className="flex gap-2">
-          {usuario.estado === "Activo" ? (
-            <form action={handleBan}>
-              <Button type="submit" variant="destructive">
-                <Ban className="mr-2 h-4 w-4" /> Suspender Cuenta
-              </Button>
-            </form>
-          ) : (
-            <form action={handleUnban}>
-              <Button type="submit" className="bg-green-600 hover:bg-green-700">
-                <CheckCircle className="mr-2 h-4 w-4" /> Reactivar
-              </Button>
-            </form>
-          )}
+        <div className="shrink-0">
+          <UsuarioAcciones
+            user={{ id: usuario.id, rol: usuario.rol, estado: usuario.estado }}
+            showViewDetails={false}
+          />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Info General y Moderación (Feedback App) */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Datos de Contacto</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase">Email</p>
-                <p className="font-medium">{usuario.email}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase">
-                  Rol Asignado
+      {usuario.sellerInfo && (
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold flex items-center gap-2">
+            <Store className="w-5 h-5 text-primary" /> Métricas de Vendedor
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <Card className="bg-card shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <Package className="w-3.5 h-3.5" /> Productos Activos
                 </p>
-                <Badge variant="secondary" className="mt-1">
-                  {usuario.rol}
-                </Badge>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase">
-                  Miembro desde
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.sellerInfo.productosActivos}
                 </p>
-                <p className="font-medium">
-                  {new Date(usuario.fechaRegistro).toLocaleDateString("es-AR")}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          {usuario.feedbackInfo ? (
+            <Card className="bg-card shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <ShoppingBag className="w-3.5 h-3.5" /> Ventas Totales
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.sellerInfo.ventasTotales}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-card shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-amber-500" /> Calificación
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.sellerInfo.calificacion}{" "}
+                  <span className="text-sm font-normal text-muted-foreground">
+                    / 5
+                  </span>
+                </p>
+              </CardContent>
+            </Card>
+
             <Card
-              className={
-                usuario.feedbackInfo.reportesRecibidos > 0
-                  ? "border-destructive/50"
-                  : ""
-              }
+              className={`shadow-sm ${usuario.sellerInfo.reportesRecibidos > 0 ? "border-destructive bg-destructive/5" : "bg-card"}`}
             >
-              <CardHeader>
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <ShieldAlert className="h-4 w-4" /> Salud de la Cuenta
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Calificación Promedio
-                  </p>
-                  <p className="text-2xl font-bold">
-                    {usuario.feedbackInfo.calificacion}{" "}
-                    <span className="text-sm font-normal text-muted-foreground">
-                      / 5.0
-                    </span>
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Reportes Recibidos
-                  </p>
-                  <p
-                    className={`font-medium ${usuario.feedbackInfo.reportesRecibidos > 0 ? "text-destructive" : ""}`}
-                  >
-                    {usuario.feedbackInfo.reportesRecibidos} reportes
-                  </p>
-                </div>
+              <CardContent className="p-4">
+                <p
+                  className={`text-xs mb-1 flex items-center gap-1 ${usuario.sellerInfo.reportesRecibidos > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" /> Reportes
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.sellerInfo.reportesRecibidos}
+                </p>
               </CardContent>
             </Card>
-          ) : (
-            <Card>
-              <CardContent className="pt-6 text-sm text-muted-foreground text-center">
-                Sin actividad de reseñas.
-              </CardContent>
-            </Card>
-          )}
+          </div>
         </div>
+      )}
 
-        {/* Métricas de Buyer y Seller */}
-        <div className="md:col-span-2 space-y-6">
-          {/* Buyer */}
-          {usuario.buyerInfo ? (
-            <Card>
-              <CardHeader className="bg-secondary/30 border-b border-border/40">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <ShoppingBag className="h-4 w-4" /> Actividad como Comprador
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6 grid grid-cols-3 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Compras Realizadas
-                  </p>
-                  <p className="text-2xl font-bold">
-                    {usuario.buyerInfo.comprasTotales}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Total Gastado
-                  </p>
-                  <p className="text-2xl font-bold">
-                    {formatearDinero(usuario.buyerInfo.gastadoTotal)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Direcciones
-                  </p>
-                  <p className="text-2xl font-bold">
-                    {usuario.buyerInfo.direcciones}
-                  </p>
-                </div>
+      {usuario.buyerInfo && (
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold flex items-center gap-2 mt-8">
+            <ShoppingBag className="w-5 h-5 text-primary" /> Historial de
+            Comprador
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <Card className="bg-card shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <ShoppingBag className="w-3.5 h-3.5" /> Compras Totales
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.buyerInfo.comprasTotales}
+                </p>
               </CardContent>
             </Card>
-          ) : (
-            <Card>
-              <CardContent className="pt-6 text-sm text-muted-foreground text-center">
-                No ha realizado compras aún.
-              </CardContent>
-            </Card>
-          )}
 
-          {/* Seller */}
-          {usuario.sellerInfo && (
-            <Card>
-              <CardHeader className="bg-primary/5 border-b border-border/40">
-                <CardTitle className="text-base flex items-center gap-2 text-primary">
-                  <Store className="h-4 w-4" /> Actividad como Vendedor
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6 grid grid-cols-3 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Perfumes Activos
-                  </p>
-                  <p className="text-2xl font-bold">
-                    {usuario.sellerInfo.productosActivos}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Ventas Concretadas
-                  </p>
-                  <p className="text-2xl font-bold">
-                    {usuario.sellerInfo.ventasTotales}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase">
-                    Ingresos Generados
-                  </p>
-                  <p className="text-2xl font-bold text-primary">
-                    {formatearDinero(usuario.sellerInfo.ingresos)}
-                  </p>
-                </div>
+            <Card className="bg-card shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5" /> Direcciones
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.buyerInfo.direcciones}
+                </p>
               </CardContent>
             </Card>
-          )}
+
+            <Card className="bg-card shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 text-amber-500" /> Promedio Dado
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.buyerInfo.calificacionPromedio}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  En {usuario.buyerInfo.calificacionesEnviadas} reseñas
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-card shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                  <MessageSquareWarning className="w-3.5 h-3.5" /> Reportes
+                  Enviados
+                </p>
+                <p className="text-2xl font-bold text-foreground">
+                  {usuario.buyerInfo.reportesEnviados}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
