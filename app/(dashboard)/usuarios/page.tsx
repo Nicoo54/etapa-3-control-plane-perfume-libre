@@ -8,15 +8,29 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { MoreHorizontal, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Shield } from "lucide-react";
+import { BuscadorUsuarios } from "@/components/usuarios/BuscadorUsuarios";
+import { UsuarioAcciones } from "@/components/usuarios/UsuarioAcciones";
 
 export const dynamic = "force-dynamic";
 
-export default async function UsuariosPage() {
-  const usuarios = await obtenerUsuarios();
+export default async function UsuariosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const resolvedParams = await searchParams;
+  const query = resolvedParams?.q?.toLowerCase() || "";
+
+  let usuarios = await obtenerUsuarios();
+
+  if (query) {
+    usuarios = usuarios.filter(
+      (user) =>
+        user.nombre.toLowerCase().includes(query) ||
+        user.email.toLowerCase().includes(query),
+    );
+  }
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -26,22 +40,16 @@ export default async function UsuariosPage() {
             Gestión de Usuarios
           </h2>
           <p className="text-muted-foreground">
-            Listado global de compradores y vendedores.
+            Directorio global de identidades y control de acceso.
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Buscar por email o ID..."
-            className="pl-8 bg-card"
-          />
-        </div>
+
+        <BuscadorUsuarios />
       </div>
 
-      <div className="border rounded-md bg-card">
+      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead>Usuario</TableHead>
               <TableHead>Rol</TableHead>
@@ -51,38 +59,64 @@ export default async function UsuariosPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {usuarios.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell>
-                  <div className="font-medium">{user.nombre}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {user.email}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline">{user.rol}</Badge>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {new Date(user.fechaRegistro).toLocaleDateString("es-AR")}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      user.estado === "Activo" ? "default" : "destructive"
-                    }
-                  >
-                    {user.estado}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/usuarios/${user.id}`}>
-                    <Button variant="ghost" size="sm">
-                      Ver Detalle
-                    </Button>
-                  </Link>
+            {usuarios.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={5}
+                  className="text-center h-24 text-muted-foreground"
+                >
+                  No se encontraron usuarios que coincidan con la búsqueda.
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              usuarios.map((user) => (
+                <TableRow
+                  key={user.id}
+                  className="hover:bg-muted/50 transition-colors"
+                >
+                  <TableCell>
+                    <div className="font-semibold text-foreground">
+                      {user.nombre}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {user.email}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={user.rol === "Admin" ? "default" : "secondary"}
+                    >
+                      {user.rol === "Admin" && (
+                        <Shield className="w-3 h-3 mr-1" />
+                      )}
+                      {user.rol}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">
+                    {new Date(user.fechaRegistro).toLocaleDateString("es-AR")}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        user.estado === "Activo" ? "outline" : "destructive"
+                      }
+                      className={
+                        user.estado === "Activo"
+                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                          : ""
+                      }
+                    >
+                      {user.estado}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <UsuarioAcciones
+                      user={{ id: user.id, rol: user.rol, estado: user.estado }}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
