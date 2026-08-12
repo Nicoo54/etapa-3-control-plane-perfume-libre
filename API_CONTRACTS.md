@@ -67,7 +67,7 @@ _Ninguno._
 
 **Método:** `GET`  
 **Ruta:** `/api/admin/ordenes`  
-**Descripción:** Devuelve lista con informacion basica de una orden
+**Descripción:** Devuelve una lista paginada con la información básica de las órdenes, permitiendo filtrar por búsqueda o estado.
 **Headers Requeridos:**
 
 - `api-key`: `[key]`
@@ -75,18 +75,33 @@ _Ninguno._
 **Body Requerido (Request):**
 _Ninguno._
 
+**Parámetros de Consulta (Query Params):**
+
+- `page` _(opcional, string)_: Página actual a consultar. Por defecto 1.
+- `limit` _(opcional, número)_: Límite de resultados por página. Por defecto 10.
+- `q` _(opcional, string)_: Término de búsqueda (ID de orden, CompradorId o VendedorId).
+- `estadoPago` _(opcional, string)_: Filtra por estado de pago _(Ej: Pagado, Pendiente)_.
+- `estadoEnvio` _(opcional, string)_: Filtra por estado de envío _(Ej: En Tránsito, Entregado)_.
+
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
 [
   {
-    "id": "ord_1001",
-    "compradorId": "user_2X9aB1",
-    "vendedorId": "user_3Y8cC2",
-    "fecha": "2026-06-25T13:22:15.123Z",
-    "total": 125000,
-    "estadoPago": "Pagado",
-    "estadoEnvio": "En Tránsito"
+    "ordenes": [
+      {
+        "id": "ord_1001",
+        "compradorId": "user_2X9aB1",
+        "vendedorId": "user_3Y8cC2",
+        "fecha": "2026-06-25T13:22:15.123Z",
+        "total": 125000,
+        "estadoPago": "Pagado",
+        "estadoEnvio": "En Tránsito"
+      }
+    ],
+    "totalCount": 150,
+    "totalPages": 15,
+    "currentPage": 1
   }
 ]
 ```
@@ -100,10 +115,14 @@ _Ninguno._
 
 **Método:** `GET`  
 **Ruta:** `/api/admin/ordenes/:id`  
-**Descripción:** Devuelve informacion detallada de una orden
+**Descripción:** Devuelve la información detallada de una orden específica, incluyendo los ítems comprados y la información de despacho
 **Headers Requeridos:**
 
 - `api-key`: `[key]`
+
+**Parámetros de Ruta (Path Params):**
+
+- `id` _(string)_: El identificador único del usuario/comprador para filtrar los datos.
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -205,6 +224,41 @@ _Ninguno._
 ```
 
 **Escenario 2: Si la orden no existe (404 Not Found)**
+
+> [!NOTE]
+> Si el la orden no se encuentra, deben retornar un status 404. El Control Plane entenderá automáticamente que el id no existe o esta incorrecto.
+
+### 1.7 Rembolsar una orden
+
+**Método:** `POST`  
+**Ruta:** `/api/admin/ordenes/:id/reembolsar`  
+**Descripción:** Fuerza el reembolso de una orden.
+
+**Headers Requeridos:**
+
+- `api-key`: `[key]`
+
+**Parámetros de Ruta (Path Params):**
+
+- `id` _(string)_: El identificador único del usuario/comprador para filtrar los datos.
+
+**Body Requerido (Request):**
+_Ninguno._
+
+**Ejemplo de respuesta Exitosa (200 OK):**
+
+```json
+[
+  {
+    "status": "success",
+    "mensaje": "Orden reembolsada correctamente"
+  }
+]
+```
+
+**Escenario 2: Si la orden ya estaba reembolsada o no puede ser procesada (400 Bad Request)**
+
+**Escenario 3: Si la orden no existe (404 Not Found)**
 
 > [!NOTE]
 > Si el la orden no se encuentra, deben retornar un status 404. El Control Plane entenderá automáticamente que el id no existe o esta incorrecto.

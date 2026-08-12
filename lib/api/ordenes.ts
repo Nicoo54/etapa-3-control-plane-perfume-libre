@@ -1,3 +1,5 @@
+"use server";
+
 import { revalidatePath } from "next/cache";
 
 export interface OrdenResumen {
@@ -26,19 +28,47 @@ export interface OrdenDetalle extends OrdenResumen {
   };
 }
 
-export async function obtenerOrdenes(): Promise<OrdenResumen[]> {
+export interface FiltrosOrdenesParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+  estadoPago?: string;
+  estadoEnvio?: string;
+}
+
+export interface RespuestaOrdenesPaginadas {
+  ordenes: OrdenResumen[];
+  totalCount: number;
+  totalPages: number;
+  currentPage: number;
+}
+
+export async function obtenerOrdenes(
+  params: FiltrosOrdenesParams = {},
+): Promise<RespuestaOrdenesPaginadas> {
+  const {
+    page = 1,
+    limit = 8,
+    q = "",
+    estadoPago = "todos",
+    estadoEnvio = "todos",
+  } = params;
+
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
     try {
-      // fetch(`${process.env.BUYER_API_URL}/admin/ordenes`)
-      throw new Error("API Real no configurada");
+      const res = await fetch(
+        `${process.env.BUYER_API_URL}/api/admin/ordenes?page=${page}&limit=${limit}&q=${q}&estadoPago=${estadoPago}&estadoEnvio=${estadoEnvio}`,
+      );
+      return await res.json();
     } catch (error) {
       console.warn("Fallo real, usando mocks de órdenes:", error);
-      return obtenerOrdenesMock();
+      return obtenerOrdenesMock(params);
     }
   }
-  return obtenerOrdenesMock();
+
+  return obtenerOrdenesMock(params);
 }
 
 export async function obtenerDetalleOrden(
@@ -48,15 +78,11 @@ export async function obtenerDetalleOrden(
 
   if (usarApiReal) {
     try {
-      /*
-      const [resBuyer, resShipping, resSeller] = await Promise.allSettled([
-        fetch(`${process.env.BUYER_API_URL}/admin/ordenes/${id}`),
-        fetch(`${process.env.SHIPPING_API_URL}/admin/envios/orden/${id}`),
-        fetch(`${process.env.SELLER_API_URL}/admin/subordenes/orden/${id}`)
-      ]);
-      // ... lógica de unificación ...
-      */
-      throw new Error("API Real no configurada");
+      const res = await fetch(
+        `${process.env.BUYER_API_URL}/admin/ordenes/${id}`,
+      );
+      if (!res.ok) throw new Error("Error al obtener detalle de orden");
+      return await res.json();
     } catch (error) {
       console.warn("Fallo real, usando mock de detalle de orden:", error);
       return obtenerDetalleOrdenMock(id);
@@ -65,37 +91,88 @@ export async function obtenerDetalleOrden(
   return obtenerDetalleOrdenMock(id);
 }
 
-async function obtenerOrdenesMock(): Promise<OrdenResumen[]> {
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  return [
+async function obtenerOrdenesMock(
+  params: FiltrosOrdenesParams,
+): Promise<RespuestaOrdenesPaginadas> {
+  const {
+    page = 1,
+    limit = 8,
+    q = "",
+    estadoPago = "todos",
+    estadoEnvio = "todos",
+  } = params;
+
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  const todasLasOrdenes: OrdenResumen[] = [
     {
-      id: "ord_1001",
+      id: "ord_101",
       compradorId: "user_2X9aB1",
       vendedorId: "user_3Y8cC2",
-      fecha: new Date().toISOString(),
-      total: 125000,
+      fecha: "2026-03-01T10:00:00Z",
+      total: 45000,
+      estadoPago: "Pagado",
+      estadoEnvio: "Entregado",
+    },
+    {
+      id: "ord_102",
+      compradorId: "user_5W6eE4",
+      vendedorId: "user_3Y8cC2",
+      fecha: "2026-03-05T14:30:00Z",
+      total: 82000,
+      estadoPago: "Pendiente",
+      estadoEnvio: "Pendiente",
+    },
+    {
+      id: "ord_103",
+      compradorId: "user_2X9aB1",
+      vendedorId: "user_4Z7dD3",
+      fecha: "2026-03-08T11:20:00Z",
+      total: 120000,
       estadoPago: "Pagado",
       estadoEnvio: "En Tránsito",
     },
     {
-      id: "ord_1002",
+      id: "ord_104",
       compradorId: "user_5W6eE4",
-      vendedorId: "user_3Y8cC2",
-      fecha: new Date(Date.now() - 86400000).toISOString(),
-      total: 85000,
-      estadoPago: "Pendiente",
-      estadoEnvio: "Creado",
-    },
-    {
-      id: "ord_1003",
-      compradorId: "user_2X9aB1",
-      vendedorId: "vendedor_99",
-      fecha: new Date(Date.now() - 172800000).toISOString(),
-      total: 450000,
-      estadoPago: "Pagado",
-      estadoEnvio: "Entregado",
+      vendedorId: "user_4Z7dD3",
+      fecha: "2026-03-09T09:15:00Z",
+      total: 35000,
+      estadoPago: "Reembolsado",
+      estadoEnvio: "Pendiente",
     },
   ];
+
+  let filtradas = todasLasOrdenes;
+  const query = q.toLowerCase().trim();
+  if (query) {
+    filtradas = filtradas.filter(
+      (o) =>
+        o.id.toLowerCase().includes(query) ||
+        o.compradorId.toLowerCase().includes(query) ||
+        o.vendedorId.toLowerCase().includes(query),
+    );
+  }
+
+  if (estadoPago !== "todos") {
+    filtradas = filtradas.filter((o) => o.estadoPago === estadoPago);
+  }
+
+  if (estadoEnvio !== "todos") {
+    filtradas = filtradas.filter((o) => o.estadoEnvio === estadoEnvio);
+  }
+
+  const totalCount = filtradas.length;
+  const totalPages = Math.ceil(totalCount / limit) || 1;
+  const offset = (page - 1) * limit;
+  const ordenesPaginadas = filtradas.slice(offset, offset + limit);
+
+  return {
+    ordenes: ordenesPaginadas,
+    totalCount,
+    totalPages,
+    currentPage: page,
+  };
 }
 
 async function obtenerDetalleOrdenMock(id: string): Promise<OrdenDetalle> {
@@ -131,13 +208,14 @@ export async function cancelarOrden(id: string) {
 
   if (usarApiReal) {
     try {
-      /*
-      const res = await fetch(`${process.env.BUYER_API_URL}/admin/ordenes/${id}/cancelar`, {
-        method: "POST",
-        headers: { "x-api-key": process.env.SUPERADMIN_SECRET_KEY || "" }
-      });
+      const res = await fetch(
+        `${process.env.BUYER_API_URL}/admin/ordenes/${id}/cancelar`,
+        {
+          method: "POST",
+          headers: { "x-api-key": process.env.BUYER_API_KEY || "" },
+        },
+      );
       if (!res.ok) throw new Error("Error al cancelar");
-      */
     } catch (error) {
       console.error("Error cancelando la orden:", error);
     }
@@ -149,18 +227,47 @@ export async function cancelarOrden(id: string) {
   revalidatePath("/ordenes");
 }
 
+export async function reembolsarOrden(id: string) {
+  const usarApiReal = process.env.USE_REAL_API === "true";
+
+  if (usarApiReal) {
+    try {
+      const res = await fetch(
+        `${process.env.PAYMENTS_API_URL}/api/admin/payments/${id}/refund`,
+        {
+          method: "POST",
+          headers: { "x-api-key": process.env.PAYMENTS_API_KEY || "" },
+        },
+      );
+      if (!res.ok) return { success: false, error: "Fallo en Payments API" };
+    } catch (error) {
+      console.error("Error reembolsando la orden:", error);
+      return { success: false, error: "Fallo en Payments API" };
+    }
+  } else {
+    console.log(`[MOCK] Orden ${id} marcada como Reembolsada.`);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return { success: true };
+  }
+
+  revalidatePath(`/ordenes/${id}`);
+  revalidatePath("/ordenes");
+  return { success: true };
+}
+
 export async function activarOrden(id: string) {
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
     try {
-      /*
-      const res = await fetch(`${process.env.BUYER_API_URL}/admin/ordenes/${id}/activar`, {
-        method: "POST",
-        headers: { "x-api-key": process.env.SUPERADMIN_SECRET_KEY || "" }
-      });
+      const res = await fetch(
+        `${process.env.BUYER_API_URL}/admin/ordenes/${id}/activar`,
+        {
+          method: "POST",
+          headers: { "x-api-key": process.env.BUYER_API_KEY || "" },
+        },
+      );
       if (!res.ok) throw new Error("Error al activar");
-      */
     } catch (error) {
       console.error("Error activando la orden:", error);
     }
