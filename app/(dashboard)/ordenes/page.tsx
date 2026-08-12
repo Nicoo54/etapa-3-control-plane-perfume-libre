@@ -1,4 +1,3 @@
-// app/ordenes/page.tsx
 import { obtenerOrdenes } from "@/lib/api/ordenes";
 import {
   Table,
@@ -9,44 +8,64 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { buttonVariants } from "@/components/ui/button";
+import { FiltrosOrdenes } from "@/components/ordenes/FiltrosOrdenes";
+import { OrdenAcciones } from "@/components/ordenes/OrdenAcciones";
 import { formatearDinero } from "@/lib/utils";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function OrdenesPage() {
-  const ordenes = await obtenerOrdenes();
+export default async function OrdenesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    pago?: string;
+    envio?: string;
+    page?: string;
+  }>;
+}) {
+  const resolvedParams = await searchParams;
+
+  const query = resolvedParams?.q || "";
+  const estadoPago = resolvedParams?.pago || "todos";
+  const estadoEnvio = resolvedParams?.envio || "todos";
+  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const ITEMS_PER_PAGE = 8;
+
+  const { ordenes, totalPages, totalCount } = await obtenerOrdenes({
+    page: currentPage,
+    limit: ITEMS_PER_PAGE,
+    q: query,
+    estadoPago,
+    estadoEnvio,
+  });
+
+  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">
             Registro de Órdenes
           </h2>
-          <p className="text-muted-foreground">
-            Transacciones históricas y en curso de todo el sistema.
+          <p className="text-muted-foreground text-sm">
+            Auditoría y resolución de conflictos transaccionales.
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Buscar ID de orden..."
-            className="pl-8 bg-card"
-          />
-        </div>
+        <FiltrosOrdenes />
       </div>
 
-      <div className="border rounded-md bg-card">
+      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead>ID Orden</TableHead>
               <TableHead>Fecha</TableHead>
+              <TableHead>Comprador / Vendedor</TableHead>
               <TableHead>Total</TableHead>
               <TableHead>Pago</TableHead>
               <TableHead>Envío</TableHead>
@@ -54,52 +73,114 @@ export default async function OrdenesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {ordenes.map((orden) => (
-              <TableRow key={orden.id}>
-                <TableCell className="font-mono text-xs font-medium">
-                  {orden.id}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {new Date(orden.fecha).toLocaleDateString("es-AR")}
-                </TableCell>
-                <TableCell className="font-semibold">
-                  {formatearDinero(orden.total)}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      orden.estadoPago === "Pagado" ? "default" : "secondary"
-                    }
-                  >
-                    {orden.estadoPago}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      orden.estadoEnvio === "Entregado" ? "outline" : "default"
-                    }
-                    className={
-                      orden.estadoEnvio === "En Tránsito"
-                        ? "bg-blue-600 hover:bg-blue-700"
-                        : ""
-                    }
-                  >
-                    {orden.estadoEnvio}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/ordenes/${orden.id}`}>
-                    <Button variant="ghost" size="sm">
-                      Ver Detalle
-                    </Button>
-                  </Link>
+            {ordenes.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="text-center h-24 text-muted-foreground"
+                >
+                  No se encontraron órdenes con esos filtros.
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              ordenes.map((orden) => (
+                <TableRow
+                  key={orden.id}
+                  className="hover:bg-muted/50 transition-colors"
+                >
+                  <TableCell className="font-mono text-xs">
+                    {orden.id}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">
+                    {new Date(orden.fecha).toLocaleDateString("es-AR")}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <span
+                      className="block truncate w-24 text-muted-foreground"
+                      title={orden.compradorId}
+                    >
+                      C: {orden.compradorId}
+                    </span>
+                    <span
+                      className="block truncate w-24"
+                      title={orden.vendedorId}
+                    >
+                      V: {orden.vendedorId}
+                    </span>
+                  </TableCell>
+                  <TableCell className="font-semibold text-foreground">
+                    {formatearDinero(orden.total)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        orden.estadoPago === "Pagado" ? "default" : "secondary"
+                      }
+                    >
+                      {orden.estadoPago}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        orden.estadoEnvio === "Entregado"
+                          ? "outline"
+                          : "default"
+                      }
+                      className={
+                        orden.estadoEnvio === "En Tránsito"
+                          ? "bg-blue-600 hover:bg-blue-700 text-white"
+                          : ""
+                      }
+                    >
+                      {orden.estadoEnvio}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <OrdenAcciones id={orden.id} />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-2">
+          <p className="text-sm text-muted-foreground">
+            Mostrando {ordenes.length > 0 ? offset + 1 : 0} a{" "}
+            {Math.min(offset + ITEMS_PER_PAGE, totalCount)} de {totalCount}{" "}
+            órdenes
+          </p>
+          <div className="flex gap-2">
+            <Link
+              href={`?q=${query}&pago=${estadoPago}&envio=${estadoEnvio}&page=${currentPage - 1}`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage <= 1 ? "pointer-events-none opacity-50" : "",
+              })}
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
+            </Link>
+            <Link
+              href={`?q=${query}&pago=${estadoPago}&envio=${estadoEnvio}&page=${currentPage + 1}`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage >= totalPages
+                    ? "pointer-events-none opacity-50"
+                    : "",
+              })}
+            >
+              Siguiente <ChevronRight className="w-4 h-4 ml-1" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
