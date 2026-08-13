@@ -354,7 +354,7 @@ _Ninguno._
       "estado": "activo",
       "vendedorId": "seller_1",
       "vendedorNombre": "Aromas VIP",
-      "imagenUrl": "[https://example.com/dior-sauvage.jpg](https://example.com/dior-sauvage.jpg)"
+      "imagenUrl": "https://example.com/dior-sauvage.jpg"
     }
   ],
   "totalCount": 150,
