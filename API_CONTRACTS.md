@@ -14,7 +14,7 @@ Este documento define los endpoints que el **Control Plane** necesita consumir d
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -38,7 +38,7 @@ _Ninguno._
 **Descripción:** Devuelve la cantidad de compras totales y su cantidad de direcciones
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Parámetros de Ruta (Path Params):**
 
@@ -70,7 +70,7 @@ _Ninguno._
 **Descripción:** Devuelve una lista paginada con la información básica de las órdenes, permitiendo filtrar por búsqueda o estado.
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -118,7 +118,7 @@ _Ninguno._
 **Descripción:** Devuelve la información detallada de una orden específica, incluyendo los ítems comprados y la información de despacho
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Parámetros de Ruta (Path Params):**
 
@@ -178,7 +178,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -207,7 +207,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -236,7 +236,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Parámetros de Ruta (Path Params):**
 
@@ -273,7 +273,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -296,7 +296,7 @@ _Ninguno._
 **Descripción:** Devuelve un resumen de la actividad de ventas de un usuario utilizando su `userId` de Clerk.
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Parámetros de Ruta (Path Params):**
 
@@ -325,11 +325,53 @@ _Ninguno._
 
 **Método:** `GET`  
 **Ruta:** `/api/admin/productos`  
-**Descripción:** Devuelve informacion detallada de todos los productos
+**Descripción:** Devuelve una lista paginada de productos para el catálogo global
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
+
+**Body Requerido (Request):**
+_Ninguno._
+
+**Parámetros de Consulta (Query Params):**
+
+- `page` _(opcional, string)_: Página actual a consultar. Por defecto 1.
+- `limit` _(opcional, número)_: Límite de resultados por página. Por defecto 10.
+- `q` _(opcional, string)_: Búsqueda por título, ID de producto o Vendedor.
+- `estado` _(opcional, string)_: "activo", "pausado", "borrado" o "todos".
+
+**Ejemplo de respuesta Exitosa (200 OK):**
+
+```json
+{
+  "productos": [
+    {
+      "id": "1",
+      "titulo": "Dior Sauvage",
+      "precio": 210000,
+      "stock": 50,
+      "estado": "activo",
+      "vendedorId": "seller_1",
+      "vendedorNombre": "Aromas VIP",
+      "imagenUrl": "[https://example.com/dior-sauvage.jpg](https://example.com/dior-sauvage.jpg)"
+    }
+  ],
+  "totalCount": 150,
+  "totalPages": 15,
+  "currentPage": 1
+}
+```
+
+### 2.4 Obtener detalle de un producto
+
+**Método:** `GET`  
+**Ruta:** `/api/admin/productos/:idProducto`  
+**Descripción:** Devuelve la información detallada de un producto específico.
+
+**Headers Requeridos:**
+
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -338,37 +380,43 @@ _Ninguno._
 
 ```json
 {
-    "id": "1",
-    "titulo": "Dior Sauvage",
-    "precio": 210000,
-    "stock": 50,
-    "estado": "activo",
-    "vendedorId": "seller_1",
-    "imagenUrl": "https://example.com/dior-sauvage.jpg"
-  },
-  {
-    "id": "2",
-    "titulo": "Versace Eros",
-    "precio": 180000,
-    "stock": 0,
-    "estado": "pausado",
-    "vendedorId": "seller_2",
-    "imagenUrl": "https://example.com/versace-eros.jpg"
-  },
+  "id": "1",
+  "titulo": "Dior Sauvage",
+  "marca": "Dior",
+  "precio": 210000,
+  "stock": 50,
+  "estado": "activo",
+  "vendedorId": "seller_1",
+  "vendedorNombre": "Aromas VIP",
+  "imagenUrl": "https://example.com/dior-sauvage.jpg"
+}
 ```
 
-### 2.4 Activar un producto
+**Escenario 2: Si el producto no existe (404 Not Found)**
 
-**Método:** `POST`  
-**Ruta:** `/api/admin/productos/:idProducto/activar`  
-**Descripción:** Cambia el estado de un producto a "activo" para que vuelva a estar visible en el marketplace.
+> [!NOTE]
+> Si el producto no se encuentra, deben retornar un status 404.
+
+### 2.5 Actualizar estado de un producto
+
+**Método:** `PATCH`  
+**Ruta:** `/api/admin/productos/:idProducto`  
+**Descripción:** Modifica parcialmente los datos de un producto. Principalmente utilizado por el panel de control para cambiar la visibilidad (activar/pausar) de una publicación en el marketplace.
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
-_Ninguno._
+
+```json
+{
+  "estado": "estado"
+}
+```
+
+> [!NOTE]
+> Los estados validos son, "activo" y "pausado".
 
 **Ejemplo de respuesta Exitosa (200 OK):**
 
@@ -376,54 +424,30 @@ _Ninguno._
 [
   {
     "status": "success",
-    "mensaje": "prod_412 activado correctamente"
+    "mensaje": "prod_412 se actualizó a activo"
   }
 ]
 ```
 
-**Escenario 2: Si el producto no existe (404 Not Found)**
+**Escenario 2: Si se envía un estado inválido (400 Bad Request)**
 
 > [!NOTE]
-> Si el producto no se encuentra, deben retornar un status 404. El Control Plane entenderá automáticamente que el id no existe o esta incorrecto.
+> Si el body contiene un estado que no es reconocido, retornar 400.
 
-### 2.5 Pausar un producto
-
-**Método:** `POST`  
-**Ruta:** `/api/admin/productos/:idProducto/pausar`  
-**Descripción:** Cambia el estado de un producto a "pausado". No elimina el producto, pero lo oculta de la tienda.
-
-**Headers Requeridos:**
-
-- `api-key`: `[key]`
-
-**Body Requerido (Request):**
-_Ninguno._
-
-**Ejemplo de respuesta Exitosa (200 OK):**
-
-```json
-[
-  {
-    "status": "success",
-    "mensaje": "prod_412 pausado"
-  }
-]
-```
-
-**Escenario 2: Si el producto no existe (404 Not Found)**
+**Escenario 3: Si el producto no existe (404 Not Found)**
 
 > [!NOTE]
-> Si el producto no se encuentra, deben retornar un status 404. El Control Plane entenderá automáticamente que el id no existe o esta incorrecto.
+> Si el producto no se encuentra, deben retornar un status 404.
 
 ### 2.6 Eliminar un producto
 
 **Método:** `DELETE`  
 **Ruta:** `/api/admin/productos/:idProducto`  
-**Descripción:** Elimina (o hace borrado lógico / soft delete) un producto del catálogo de la Seller App.
+**Descripción:** Hace un soft delete sobre un producto del catálogo de la Seller App.
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -442,7 +466,7 @@ _Ninguno._
 **Escenario 2: Si el producto no existe (404 Not Found)**
 
 > [!NOTE]
-> Si el producto no se encuentra, deben retornar un status 404. El Control Plane entenderá automáticamente que el id no existe o esta incorrecto.
+> Si el producto no se encuentra, deben retornar un status 404.
 
 ## 3. Shipping App
 
@@ -454,7 +478,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -480,7 +504,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -503,7 +527,7 @@ _Ninguno._
 **Descripción:** Calificacion del vendedor y cant de reportes recibidos
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -532,7 +556,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -559,7 +583,7 @@ _Ninguno._
 **Descripción:** Obtiene la información ampliada de un reporte específico para la vista de moderación.
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 _Ninguno._
@@ -587,7 +611,7 @@ _Ninguno._
 
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
 El cuerpo de la petición acepta un objeto con las siguientes opciones estrictas:
@@ -631,7 +655,7 @@ _Ejemplo de JSON enviado (`application/json`):_
 **Descripción:** Retorna el comportamiento del comprador dentro del ecosistema de reseñas y reportes.
 **Headers Requeridos:**
 
-- `api-key`: `[key]`
+- `x-api-key`: `[key]`
 
 **Parámetros de Ruta (Path Params):**
 

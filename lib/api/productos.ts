@@ -1,91 +1,212 @@
+"use server";
+
 import { revalidatePath } from "next/cache";
 
 export interface ProductoResumen {
   id: string;
   titulo: string;
+  marca: string;
   precio: number;
   stock: number;
   estado: "activo" | "pausado" | "borrado";
   vendedorId: string;
+  vendedorNombre: string;
   imagenUrl: string;
 }
 
-export async function obtenerProductos(): Promise<ProductoResumen[]> {
+export interface FiltrosProductosParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+  estado?: string;
+}
+
+export interface RespuestaProductosPaginados {
+  productos: ProductoResumen[];
+  totalCount: number;
+  totalPages: number;
+  currentPage: number;
+}
+
+let mockProductos: ProductoResumen[] = [
+  {
+    id: "prod_101",
+    titulo: "Sauvage Eau de Parfum",
+    marca: "Dior",
+    precio: 210000,
+    stock: 45,
+    estado: "activo",
+    vendedorId: "user_3Y8cC2",
+    vendedorNombre: "Aromas VIP",
+    imagenUrl: "",
+  },
+  {
+    id: "prod_102",
+    titulo: "Invictus Victory",
+    marca: "Paco Rabanne",
+    precio: 185000,
+    stock: 12,
+    estado: "activo",
+    vendedorId: "user_3Y8cC2",
+    vendedorNombre: "Aromas VIP",
+    imagenUrl: "",
+  },
+  {
+    id: "prod_103",
+    titulo: "La Vie Est Belle",
+    marca: "Lancôme",
+    precio: 195000,
+    stock: 0,
+    estado: "pausado",
+    vendedorId: "user_9A1bC3",
+    vendedorNombre: "Perfumería Sur",
+    imagenUrl: "",
+  },
+  {
+    id: "prod_104",
+    titulo: "One Million Royal",
+    marca: "Paco Rabanne",
+    precio: 175000,
+    stock: 5,
+    estado: "borrado",
+    vendedorId: "user_4Z7dD3",
+    vendedorNombre: "Usuario Fake",
+    imagenUrl: "",
+  },
+  {
+    id: "prod_105",
+    titulo: "Acqua Di Gio Profondo",
+    marca: "Giorgio Armani",
+    precio: 220000,
+    stock: 8,
+    estado: "activo",
+    vendedorId: "user_3Y8cC2",
+    vendedorNombre: "Aromas VIP",
+    imagenUrl: "",
+  },
+  {
+    id: "prod_106",
+    titulo: "CH Men Privé",
+    marca: "Carolina Herrera",
+    precio: 165000,
+    stock: 2,
+    estado: "activo",
+    vendedorId: "user_9A1bC3",
+    vendedorNombre: "Perfumería Sur",
+    imagenUrl: "",
+  },
+];
+
+export async function obtenerProductos(
+  params: FiltrosProductosParams = {},
+): Promise<RespuestaProductosPaginados> {
+  const { page = 1, limit = 8, q = "", estado = "todos" } = params;
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
     try {
-      // fetch(`${process.env.SELLER_API_URL}/admin/productos`)
-      throw new Error("API Real no configurada");
+      const res = await fetch(
+        `${process.env.SELLER_API_URL}/api/admin/productos?page=${page}&limit=${limit}&q=${q}&estado=${estado}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": process.env.SELLER_API_KEY || "",
+          },
+        },
+      );
+      return await res.json();
     } catch (error) {
-      console.warn("Fallo real, usando mocks de productos:", error);
-      return obtenerProductosMock();
+      console.warn("Fallo API real, usando mocks:", error);
     }
   }
-  return obtenerProductosMock();
+
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  let filtrados = [...mockProductos];
+
+  if (q) {
+    const query = q.toLowerCase();
+    filtrados = filtrados.filter(
+      (p) =>
+        p.titulo.toLowerCase().includes(query) ||
+        p.vendedorNombre.toLowerCase().includes(query) ||
+        p.vendedorId.toLowerCase().includes(query) ||
+        p.id.toLowerCase().includes(query),
+    );
+  }
+
+  if (estado !== "todos") {
+    filtrados = filtrados.filter((p) => p.estado === estado);
+  }
+
+  const totalCount = filtrados.length;
+  const totalPages = Math.ceil(totalCount / limit) || 1;
+  const offset = (page - 1) * limit;
+  const productosPaginados = filtrados.slice(offset, offset + limit);
+
+  return {
+    productos: productosPaginados,
+    totalCount,
+    totalPages,
+    currentPage: page,
+  };
 }
 
-async function obtenerProductosMock(): Promise<ProductoResumen[]> {
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  return [
-    {
-      id: "1",
-      titulo: "Dior Sauvage",
-      precio: 210000,
-      stock: 50,
-      estado: "activo",
-      vendedorId: "seller_1",
-      imagenUrl: "https://example.com/dior-sauvage.jpg",
-    },
-    {
-      id: "2",
-      titulo: "Versace Eros",
-      precio: 180000,
-      stock: 0,
-      estado: "pausado",
-      vendedorId: "seller_2",
-      imagenUrl: "https://example.com/versace-eros.jpg",
-    },
-    {
-      id: "3",
-      titulo: "Chanel No. 5",
-      precio: 350000,
-      stock: 12,
-      estado: "activo",
-      vendedorId: "seller_1",
-      imagenUrl: "https://example.com/chanel-no5.jpg",
-    },
-  ];
+export async function obtenerDetalleProducto(
+  id: string,
+): Promise<ProductoResumen | null> {
+  const useRealApi = process.env.USE_REAL_API === "true";
+
+  if (useRealApi) {
+    try {
+      const res = await fetch(
+        `${process.env.SELLER_API_URL}/api/admin/productos/${id}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": process.env.SELLER_API_KEY || "",
+          },
+        },
+      );
+      return await res.json();
+    } catch (error) {
+      console.warn("Fallo API real, usando mock:", error);
+    }
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  return mockProductos.find((p) => p.id === id) || null;
 }
 
-export async function activarProducto(id: string) {
+export async function toggleEstadoProducto(
+  id: string,
+  estadoActual: "activo" | "pausado" | "borrado",
+) {
   const usarApiReal = process.env.USE_REAL_API === "true";
+  const nuevoEstado = estadoActual === "activo" ? "pausado" : "activo";
 
   if (usarApiReal) {
     try {
-      // fetch(`${process.env.SELLER_API_URL}/admin/productos/${id}/activar`, { method: "POST", headers: { "x-api-key": process.env.SUPERADMIN_SECRET_KEY || "" } })
+      await fetch(`${process.env.SELLER_API_URL}/api/admin/productos/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": process.env.SELLER_API_KEY || "",
+        },
+        body: JSON.stringify({ estado: nuevoEstado }),
+      });
     } catch (error) {
-      console.error("Error activando producto:", error);
+      console.error(`Error al actualizar estado del producto:`, error);
     }
   } else {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-  }
-  revalidatePath("/productos");
-}
-
-export async function pausarProducto(id: string) {
-  const usarApiReal = process.env.USE_REAL_API === "true";
-
-  if (usarApiReal) {
-    try {
-      // fetch(`${process.env.SELLER_API_URL}/admin/productos/${id}/pausar`, { method: "POST", headers: { "x-api-key": process.env.SUPERADMIN_SECRET_KEY || "" } })
-    } catch (error) {
-      console.error("Error pausando producto:", error);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const prodIndex = mockProductos.findIndex((p) => p.id === id);
+    if (prodIndex > -1) {
+      mockProductos[prodIndex].estado = nuevoEstado;
     }
-  } else {
-    await new Promise((resolve) => setTimeout(resolve, 300));
   }
+
   revalidatePath("/productos");
+  revalidatePath(`/productos/${id}`);
 }
 
 export async function borrarProducto(id: string) {
@@ -93,12 +214,24 @@ export async function borrarProducto(id: string) {
 
   if (usarApiReal) {
     try {
-      // fetch(`${process.env.SELLER_API_URL}/admin/productos/${id}`, { method: "DELETE", headers: { "x-api-key": process.env.SUPERADMIN_SECRET_KEY || "" } })
+      await fetch(`${process.env.SELLER_API_URL}/api/admin/productos/${id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": process.env.SELLER_API_KEY || "",
+        },
+      });
     } catch (error) {
-      console.error("Error borrando producto:", error);
+      console.error("Error al borrar producto:", error);
     }
   } else {
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const prodIndex = mockProductos.findIndex((p) => p.id === id);
+    if (prodIndex > -1) {
+      mockProductos[prodIndex].estado = "borrado";
+    }
   }
+
   revalidatePath("/productos");
+  revalidatePath(`/productos/${id}`);
 }

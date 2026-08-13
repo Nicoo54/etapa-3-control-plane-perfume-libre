@@ -1,10 +1,4 @@
-// app/productos/page.tsx
-import {
-  activarProducto,
-  borrarProducto,
-  obtenerProductos,
-  pausarProducto,
-} from "@/lib/api/productos";
+import { obtenerProductos } from "@/lib/api/productos";
 import {
   Table,
   TableBody,
@@ -14,43 +8,51 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Search, Play, Pause, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { buttonVariants } from "@/components/ui/button";
+import { FiltrosProductos } from "@/components/productos/FiltrosProductos";
+import { ProductoAcciones } from "@/components/productos/ProductoAcciones";
 import { formatearDinero } from "@/lib/utils";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, PackageSearch } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductosPage() {
-  const productos = await obtenerProductos();
+export default async function ProductosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; estado?: string; page?: string }>;
+}) {
+  const resolvedParams = await searchParams;
+  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const ITEMS_PER_PAGE = 8;
+
+  const { productos, totalPages, totalCount } = await obtenerProductos({
+    page: currentPage,
+    limit: ITEMS_PER_PAGE,
+    q: resolvedParams?.q || "",
+    estado: resolvedParams?.estado || "todos",
+  });
+
+  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">
-            Catálogo de Productos
-          </h2>
-          <p className="text-muted-foreground">
-            Gestión de inventario de todos los vendedores.
+          <h2 className="text-3xl font-bold tracking-tight">Catálogo Global</h2>
+          <p className="text-muted-foreground text-sm">
+            Control de publicaciones e inventario de vendedores.
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Buscar por título o ID..."
-            className="pl-8 bg-card"
-          />
-        </div>
+        <FiltrosProductos />
       </div>
 
-      <div className="border rounded-md bg-card">
+      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/50">
             <TableRow>
               <TableHead>Producto</TableHead>
-              <TableHead>Vendedor ID</TableHead>
+              <TableHead>Vendedor</TableHead>
               <TableHead>Precio</TableHead>
               <TableHead>Stock</TableHead>
               <TableHead>Estado</TableHead>
@@ -58,100 +60,123 @@ export default async function ProductosPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {productos.map((prod) => (
-              <TableRow key={prod.id}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted">
-                      <img
-                        src={prod.imagenUrl || "/placeholder-perfume.jpg"}
-                        alt={prod.titulo}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <span className="font-medium">{prod.titulo}</span>
-                  </div>
-                </TableCell>
-
-                <TableCell className="font-mono text-xs text-muted-foreground">
-                  {prod.vendedorId}
-                </TableCell>
-                <TableCell>{formatearDinero(prod.precio)}</TableCell>
-                <TableCell>{prod.stock}</TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      prod.estado === "activo"
-                        ? "default"
-                        : prod.estado === "borrado"
-                          ? "destructive"
-                          : "secondary"
-                    }
-                    className="capitalize"
-                  >
-                    {prod.estado}
-                  </Badge>
-                </TableCell>
-
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                    {prod.estado !== "activo" ? (
-                      <form
-                        action={async () => {
-                          "use server";
-                          await activarProducto(prod.id);
-                        }}
-                      >
-                        <Button
-                          type="submit"
-                          variant="outline"
-                          size="icon"
-                          title="Activar"
-                        >
-                          <Play className="h-4 w-4 text-green-600" />
-                        </Button>
-                      </form>
-                    ) : (
-                      <form
-                        action={async () => {
-                          "use server";
-                          await pausarProducto(prod.id);
-                        }}
-                      >
-                        <Button
-                          type="submit"
-                          variant="outline"
-                          size="icon"
-                          title="Pausar"
-                        >
-                          <Pause className="h-4 w-4 text-yellow-600" />
-                        </Button>
-                      </form>
-                    )}
-
-                    <form
-                      action={async () => {
-                        "use server";
-                        await borrarProducto(prod.id);
-                      }}
-                    >
-                      <Button
-                        type="submit"
-                        variant="destructive"
-                        size="icon"
-                        title="Borrar"
-                        disabled={prod.estado === "borrado"}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </form>
+            {productos.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="text-center h-32 text-muted-foreground"
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <PackageSearch className="w-8 h-8 mb-2 opacity-50" />
+                    No se encontraron productos con los filtros actuales.
                   </div>
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              productos.map((prod) => (
+                <TableRow
+                  key={prod.id}
+                  className="hover:bg-muted/50 transition-colors"
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 shrink-0 rounded-md border bg-muted flex items-center justify-center text-xs">
+                        IMG
+                      </div>
+                      <div>
+                        <div className="font-semibold text-foreground">
+                          {prod.titulo}
+                        </div>
+                        <div className="text-xs text-muted-foreground font-mono">
+                          {prod.marca} • {prod.id}
+                        </div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <div className="font-medium">{prod.vendedorNombre}</div>
+                    <div
+                      className="text-muted-foreground truncate w-24"
+                      title={prod.vendedorId}
+                    >
+                      {prod.vendedorId}
+                    </div>
+                  </TableCell>
+                  <TableCell className="font-semibold text-foreground">
+                    {formatearDinero(prod.precio)}
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={
+                        prod.stock === 0 ? "text-destructive font-bold" : ""
+                      }
+                    >
+                      {prod.stock} u.
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        prod.estado === "activo"
+                          ? "outline"
+                          : prod.estado === "pausado"
+                            ? "secondary"
+                            : "destructive"
+                      }
+                      className={
+                        prod.estado === "activo"
+                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                          : ""
+                      }
+                    >
+                      {prod.estado}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <ProductoAcciones id={prod.id} estado={prod.estado} />
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-2">
+          <p className="text-sm text-muted-foreground">
+            Mostrando {productos.length > 0 ? offset + 1 : 0} a{" "}
+            {Math.min(offset + ITEMS_PER_PAGE, totalCount)} de {totalCount}{" "}
+            productos
+          </p>
+          <div className="flex gap-2">
+            <Link
+              href={`?q=${resolvedParams?.q || ""}&estado=${resolvedParams?.estado || "todos"}&page=${currentPage - 1}`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage <= 1 ? "pointer-events-none opacity-50" : "",
+              })}
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
+            </Link>
+            <Link
+              href={`?q=${resolvedParams?.q || ""}&estado=${resolvedParams?.estado || "todos"}&page=${currentPage + 1}`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage >= totalPages
+                    ? "pointer-events-none opacity-50"
+                    : "",
+              })}
+            >
+              Siguiente <ChevronRight className="w-4 h-4 ml-1" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
