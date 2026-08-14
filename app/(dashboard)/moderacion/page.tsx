@@ -1,5 +1,4 @@
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -10,43 +9,171 @@ import {
 } from "@/components/ui/table";
 import { obtenerReportesPendientes } from "@/lib/api/moderacion";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { FiltrosModeracion } from "@/components/moderacion/FiltrosModeracion";
+import {
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  MessageSquareWarning,
+} from "lucide-react";
 
-export default async function ModeracionPage() {
-  const reportes = await obtenerReportesPendientes();
+export const dynamic = "force-dynamic";
+
+export default async function ModeracionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; motivo?: string; page?: string }>;
+}) {
+  const resolvedParams = await searchParams;
+  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const ITEMS_PER_PAGE = 8;
+
+  const { reportes, totalPages, totalCount } = await obtenerReportesPendientes({
+    page: currentPage,
+    limit: ITEMS_PER_PAGE,
+    q: resolvedParams?.q || "",
+    motivo: resolvedParams?.motivo || "todos",
+  });
+
+  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
+
+  const motivosBadge: Record<string, string> = {
+    INAPROPIADO: "bg-orange-500/10 text-orange-600 border-orange-500/20",
+    LENGUAJE_OFENSIVO: "bg-red-500/10 text-red-600 border-red-500/20",
+    SPAM: "bg-blue-500/10 text-blue-600 border-blue-500/20",
+    FALSO_NO_APLICA: "bg-slate-500/10 text-slate-600 border-slate-500/20",
+  };
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-3xl font-bold">Cola de Moderación</h2>
-      <div className="border rounded-md">
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+            Centro de Moderación
+            {totalCount > 0 && (
+              <Badge
+                variant="destructive"
+                className="rounded-full px-2 py-0.5 text-xs"
+              >
+                {totalCount} Pendientes
+              </Badge>
+            )}
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            Revisión de reportes, spam y contenido ofensivo.
+          </p>
+        </div>
+        <FiltrosModeracion />
+      </div>
+
+      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/50">
             <TableRow>
-              <TableHead>Fecha</TableHead>
-              <TableHead>Comentario Reportado</TableHead>
+              <TableHead className="w-30">Fecha</TableHead>
+              <TableHead>Ticket / Reseña</TableHead>
               <TableHead>Motivo</TableHead>
               <TableHead className="text-right">Acción</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {reportes.map((r) => (
-              <TableRow key={r.idReporte}>
-                <TableCell>{r.fechaReporte}</TableCell>
-                <TableCell className="max-w-xs truncate italic">
-                  "{r.resenaComentario}"
-                </TableCell>
-                <TableCell>
-                  <Badge variant="destructive">{r.motivo}</Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/moderacion/${r.idReporte}`}>
-                    <Button size="sm">Gestionar</Button>
-                  </Link>
+            {reportes.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  className="text-center h-32 text-muted-foreground"
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <CheckCircle className="w-8 h-8 mb-2 text-emerald-500 opacity-80" />{" "}
+                    ¡Todo limpio! No hay reportes pendientes de revisión.
+                  </div>
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              reportes.map((r) => (
+                <TableRow
+                  key={r.idReporte}
+                  className="hover:bg-muted/50 transition-colors"
+                >
+                  <TableCell className="text-xs text-muted-foreground">
+                    {new Date(r.fechaReporte).toLocaleDateString("es-AR")}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-start gap-2">
+                      <MessageSquareWarning className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" />
+                      <div>
+                        <p className="font-medium text-sm line-clamp-1">
+                          "{r.resenaComentario}"
+                        </p>
+                        <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                          Autor: {r.compradorReportanteId} | Ticket:{" "}
+                          {r.idReporte}
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant="outline"
+                      className={motivosBadge[r.motivo] || ""}
+                    >
+                      {r.motivo.replace("_", " ")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Link
+                      href={`/moderacion/${r.idReporte}`}
+                      className={buttonVariants({
+                        variant: "default",
+                        size: "sm",
+                      })}
+                    >
+                      Revisar
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-2">
+          <p className="text-sm text-muted-foreground">
+            Mostrando {offset + 1} a{" "}
+            {Math.min(offset + ITEMS_PER_PAGE, totalCount)} de {totalCount}{" "}
+            reportes
+          </p>
+          <div className="flex gap-2">
+            <Link
+              href={`?q=${resolvedParams?.q || ""}&motivo=${resolvedParams?.motivo || "todos"}&page=${currentPage - 1}`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage <= 1 ? "pointer-events-none opacity-50" : "",
+              })}
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
+            </Link>
+            <Link
+              href={`?q=${resolvedParams?.q || ""}&motivo=${resolvedParams?.motivo || "todos"}&page=${currentPage + 1}`}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage >= totalPages
+                    ? "pointer-events-none opacity-50"
+                    : "",
+              })}
+            >
+              Siguiente <ChevronRight className="w-4 h-4 ml-1" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

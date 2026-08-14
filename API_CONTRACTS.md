@@ -551,8 +551,8 @@ _Ninguno._
 ### 4.3 Obtener Reportes Pendientes
 
 **Método:** `GET`  
-**Ruta:** `/api/admin/reportes/pendientes`  
-**Descripción:** Devuelve una lista de los reportes que aún no han sido procesados
+**Ruta:** `/api/admin/reportes`  
+**Descripción:** Devuelve una lista paginada con los reportes que aun no han sido procesados, permitiendo filtrar por búsqueda o estado.
 
 **Headers Requeridos:**
 
@@ -561,25 +561,39 @@ _Ninguno._
 **Body Requerido (Request):**
 _Ninguno._
 
+**Parámetros de Consulta (Query Params):**
+
+- `page` _(opcional, string)_: Página actual a consultar. Por defecto 1.
+- `limit` _(opcional, número)_: Límite de resultados por página. Por defecto 10.
+- `q` _(opcional, string)_: Término de búsqueda (ID de orden, CompradorId o VendedorId).
+- `motivo` _(opcional, string)_: Filtra por el motivo del reporte. Por defecto todos _(Ej: `INAPROPIADO`, `FALSO_NO_APLICA`, `SPAM`, `LENGUAJE_OFENSIVO`)._ Por defecto `todos`.
+
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "idReporte": "rep_1",
-    "idResena": "res_abc",
-    "motivo": "INAPROPIADO",
-    "resenaComentario": "Este perfume no es original...",
-    "calificacion": 1,
-    "fechaReporte": "2026-06-24T10:00:00Z"
-  }
-]
+{
+  "reportes": [
+    {
+      "idReporte": "rep_101",
+      "idResena": "res_abc",
+      "motivo": "INAPROPIADO",
+      "resenaComentario": "El vendedor me insultó por chat privado antes de enviar esto.",
+      "calificacion": 1,
+      "usuarioReportadoId": "user_3Y8cC2",
+      "compradorReportanteId": "user_2X9aB1",
+      "fechaReporte": "2026-06-24T10:00:00Z"
+    }
+  ],
+  "totalCount": 12,
+  "totalPages": 2,
+  "currentPage": 1
+}
 ```
 
 ### 4.4 Obtener detalles de un reporte especifico
 
 **Método:** `GET`  
-**Ruta:** `/api/admin/reportes/:idReporte`  
+**Ruta:** `/api/admin/reportes/:id`  
 **Descripción:** Obtiene la información ampliada de un reporte específico para la vista de moderación.
 **Headers Requeridos:**
 
@@ -588,25 +602,33 @@ _Ninguno._
 **Body Requerido (Request):**
 _Ninguno._
 
+**Parámetros de Ruta (Path Params):**
+
+- `id` _(string)_: El identificador único del reporte para filtrar los datos.
+
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
 [
   {
-    "idReporte": "rep_1",
+    "idReporte": "rep_101",
     "idResena": "res_abc",
-    "comentarioResena": "Este perfume no es original...",
     "motivo": "INAPROPIADO",
-    "usuarioReportado": "user_789xyz",
-    "fechaReporte": "2026-06-24T10:00:00Z"
+    "resenaComentario": "El vendedor me insultó por chat privado antes de enviar esto.",
+    "calificacion": 1,
+    "usuarioReportadoId": "user_3Y8cC2",
+    "usuarioReportadoNombre": "Aromas VIP",
+    "compradorReportanteId": "user_2X9aB1",
+    "fechaReporte": "2026-06-24T10:00:00Z",
+    "estado": "pendiente"
   }
 ]
 ```
 
 ### 4.5 Ejecutar Decisión de Moderación
 
-**Método:** `POST`  
-**Ruta:** `/api/admin/reportes/:idReporte/moderar`  
+**Método:** `PATCH`  
+**Ruta:** `/api/admin/reportes/:idReporte`  
 **Descripción:** Aplica la decisión tomada por el administrador. La Feedback App debe encargarse de cambiar el EstadoResena o de crear el registro de ModeracionResena correspondiente.
 
 **Headers Requeridos:**
@@ -614,15 +636,15 @@ _Ninguno._
 - `x-api-key`: `[key]`
 
 **Body Requerido (Request):**
-El cuerpo de la petición acepta un objeto con las siguientes opciones estrictas:
 
-```typescript
-type DecisionTipo = "RECHAZAR" | "OCULTAR" | "ELIMINAR";
-
-interface RequestBody {
-  decision: DecisionTipo;
+```json
+{
+  "decision": "OCULTAR"
 }
 ```
+
+> [!NOTE]
+> (Valores permitidos para decision: "RECHAZAR", "OCULTAR", "ELIMINAR") _(Eliminar corresponde a un soft delete)_
 
 _Ejemplo de JSON enviado (`application/json`):_
 
@@ -638,7 +660,7 @@ _Ejemplo de JSON enviado (`application/json`):_
 [
   {
     "status": "success",
-    "mensaje": "La orden ord_1002 ha sido cancelada exitosamente"
+    "mensaje": "El reporte rep_101 ha sido procesado exitosamente"
   }
 ]
 ```
