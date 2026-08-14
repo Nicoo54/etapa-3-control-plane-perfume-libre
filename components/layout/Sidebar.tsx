@@ -27,6 +27,7 @@ const navItems = [
   { href: "/ordenes", label: "Órdenes", icon: ShoppingBag },
   { href: "/productos", label: "Productos", icon: PackageOpen },
   { href: "/moderacion", label: "Moderación", icon: ShieldAlert },
+  { href: "/alertas", label: "Alertas", icon: Activity },
 ];
 
 function SidebarInner() {
