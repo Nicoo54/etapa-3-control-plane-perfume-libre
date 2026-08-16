@@ -10,7 +10,7 @@ Este documento define los endpoints que el **Control Plane** necesita consumir d
 
 **Método:** `GET`  
 **Ruta:** `/api/admin/metricas`  
-**Descripción:** Devuelve total de usuarios, ordenes de hoy y revenue
+**Descripción:** Devuelve total de usuarios activos y las ordenes del dia
 
 **Headers Requeridos:**
 
@@ -22,14 +22,14 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "usuariosTotales": 1254,
-    "ordenesHoy": 42,
-    "ingresosMes": 8500000
-  }
-]
+{
+  "usuariosActivos": 1248,
+  "ordenesHoy": 56
+}
 ```
+
+> [!NOTE]
+> Un usuario activo se considera aquel con >1 compra histórica y al menos 1 transacción en los últimos 30 días.
 
 ### 1.2 Obtener estadísticas de un comprador
 
@@ -702,3 +702,29 @@ _Ninguno._
 
 > [!NOTE]
 > Si el ID de Clerk proporcionado no existe en su tabla de usuarios, deben retornar un status 404.
+
+## 5. Todas las apps
+
+### 5.1 Health Check
+
+**Método:** `GET`  
+**Ruta:** `/api/health`  
+**Descripción:** Verifica que el microservicio esté en línea. Usado para medir la latencia de la plataforma. No requiere autenticación.
+**Headers Requeridos:**
+_Ninguno._
+
+**Body Requerido (Request):**
+_Ninguno._
+
+**Ejemplo de respuesta Exitosa (200 OK):**
+
+```json
+{
+  "status": "operativo",
+  "timestamp": "2026-06-25T13:22:15.123Z",
+  "service": "nombre-de-la-app"
+}
+```
+
+> [!NOTE]
+> Para el equipo de desarrollo: El Control Plane evalúa la salud del servicio basándose principalmente en el código de estado HTTP (200 OK) y en el tiempo de respuesta (latencia). El JSON devuelto es puramente informativo. En esta instancia no se utiliza, pero lo más importante para que el dashboard marque el servicio como "operativo" es que este endpoint responda lo más rápido posible.
