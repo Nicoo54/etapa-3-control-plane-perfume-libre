@@ -122,7 +122,6 @@ export default async function DetalleUsuarioPage({
               </Card>
             </Link>
 
-            {/* Esta tarjeta no tiene un link obvio a menos que hagas una vista de Reseñas */}
             <Card className="bg-card shadow-sm h-full">
               <CardContent className="p-4">
                 <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
