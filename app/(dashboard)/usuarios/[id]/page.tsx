@@ -89,35 +89,41 @@ export default async function DetalleUsuarioPage({
         </div>
       </div>
 
+      {/* MÉTRICAS VENDEDOR */}
       {usuario.sellerInfo && (
         <div className="space-y-4">
           <h3 className="text-lg font-semibold flex items-center gap-2">
             <Store className="w-5 h-5 text-primary" /> Métricas de Vendedor
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <Card className="bg-card shadow-sm">
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                  <Package className="w-3.5 h-3.5" /> Productos Activos
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  {usuario.sellerInfo.productosActivos}
-                </p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Link href={`/productos?q=${usuario.id}`} className="block">
+              <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
+                <CardContent className="p-4">
+                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                    <Package className="w-3.5 h-3.5" /> Productos Activos
+                  </p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {usuario.sellerInfo.productosActivos}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card className="bg-card shadow-sm">
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                  <ShoppingBag className="w-3.5 h-3.5" /> Ventas Totales
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  {usuario.sellerInfo.ventasTotales}
-                </p>
-              </CardContent>
-            </Card>
+            <Link href={`/ordenes?q=${usuario.id}`} className="block">
+              <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
+                <CardContent className="p-4">
+                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                    <ShoppingBag className="w-3.5 h-3.5" /> Ventas Totales
+                  </p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {usuario.sellerInfo.ventasTotales}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card className="bg-card shadow-sm">
+            {/* Esta tarjeta no tiene un link obvio a menos que hagas una vista de Reseñas */}
+            <Card className="bg-card shadow-sm h-full">
               <CardContent className="p-4">
                 <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 text-amber-500" /> Calificación
@@ -131,43 +137,48 @@ export default async function DetalleUsuarioPage({
               </CardContent>
             </Card>
 
-            <Card
-              className={`shadow-sm ${usuario.sellerInfo.reportesRecibidos > 0 ? "border-destructive bg-destructive/5" : "bg-card"}`}
-            >
-              <CardContent className="p-4">
-                <p
-                  className={`text-xs mb-1 flex items-center gap-1 ${usuario.sellerInfo.reportesRecibidos > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}`}
-                >
-                  <AlertTriangle className="w-3.5 h-3.5" /> Reportes
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  {usuario.sellerInfo.reportesRecibidos}
-                </p>
-              </CardContent>
-            </Card>
+            <Link href={`/moderacion?q=${usuario.id}`} className="block">
+              <Card
+                className={`shadow-sm hover:border-destructive/50 transition-colors h-full ${usuario.sellerInfo.reportesRecibidos > 0 ? "border-destructive/30 bg-destructive/5" : "bg-card"}`}
+              >
+                <CardContent className="p-4">
+                  <p
+                    className={`text-xs mb-1 flex items-center gap-1 ${usuario.sellerInfo.reportesRecibidos > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5" /> Reportes Recibidos
+                  </p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {usuario.sellerInfo.reportesRecibidos}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
           </div>
         </div>
       )}
 
+      {/* MÉTRICAS COMPRADOR */}
       {usuario.buyerInfo && (
         <div className="space-y-4">
           <h3 className="text-lg font-semibold flex items-center gap-2 mt-8">
             <ShoppingBag className="w-5 h-5 text-primary" /> Historial de
             Comprador
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <Card className="bg-card shadow-sm">
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                  <ShoppingBag className="w-3.5 h-3.5" /> Compras Totales
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  {usuario.buyerInfo.comprasTotales}
-                </p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Link href={`/ordenes?q=${usuario.id}`} className="block">
+              <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
+                <CardContent className="p-4">
+                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                    <ShoppingBag className="w-3.5 h-3.5" /> Compras Totales
+                  </p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {usuario.buyerInfo.comprasTotales}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
 
-            <Card className="bg-card shadow-sm">
+            <Card className="bg-card shadow-sm h-full">
               <CardContent className="p-4">
                 <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5" /> Direcciones
@@ -178,7 +189,7 @@ export default async function DetalleUsuarioPage({
               </CardContent>
             </Card>
 
-            <Card className="bg-card shadow-sm">
+            <Card className="bg-card shadow-sm h-full">
               <CardContent className="p-4">
                 <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 text-amber-500" /> Promedio Dado
@@ -192,17 +203,19 @@ export default async function DetalleUsuarioPage({
               </CardContent>
             </Card>
 
-            <Card className="bg-card shadow-sm">
-              <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                  <MessageSquareWarning className="w-3.5 h-3.5" /> Reportes
-                  Enviados
-                </p>
-                <p className="text-2xl font-bold text-foreground">
-                  {usuario.buyerInfo.reportesEnviados}
-                </p>
-              </CardContent>
-            </Card>
+            <Link href={`/moderacion?q=${usuario.id}`} className="block">
+              <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
+                <CardContent className="p-4">
+                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+                    <MessageSquareWarning className="w-3.5 h-3.5" /> Reportes
+                    Enviados
+                  </p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {usuario.buyerInfo.reportesEnviados}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
           </div>
         </div>
       )}
