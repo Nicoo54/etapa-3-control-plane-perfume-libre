@@ -1,7 +1,8 @@
-"use server";
+import "server-only";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/auth/require-admin";
 
 export interface Reporte {
   idReporte: string;
@@ -30,7 +31,7 @@ export interface RespuestaReportes {
   currentPage: number;
 }
 
-let mockReportes: Reporte[] = [
+const mockReportes: Reporte[] = [
   {
     idReporte: "rep_101",
     idResena: "res_abc",
@@ -87,6 +88,7 @@ let mockReportes: Reporte[] = [
 export async function obtenerReportesPendientes(
   params: { page?: number; limit?: number; q?: string; motivo?: string } = {},
 ): Promise<RespuestaReportes> {
+  await requireAdmin();
   const { page = 1, limit = 8, q = "", motivo = "todos" } = params;
   const usarApiReal = process.env.USE_REAL_API === "true";
 
@@ -138,6 +140,7 @@ export async function obtenerReportesPendientes(
 export async function obtenerDetalleReporte(
   id: string,
 ): Promise<Reporte | null> {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
@@ -167,6 +170,7 @@ export async function ejecutarModeracion(
   idReporte: string,
   decision: "RECHAZAR" | "OCULTAR" | "ELIMINAR",
 ) {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {

@@ -19,7 +19,7 @@ import {
   Loader2,
 } from "lucide-react";
 import Link from "next/link";
-import { toggleEstadoProducto, borrarProducto } from "@/lib/api/productos";
+import { toggleEstadoProducto, borrarProducto } from "@/lib/actions/productos";
 
 interface AccionesProps {
   id: string;
@@ -58,11 +58,7 @@ export function ProductoAcciones({
         )}
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent
-        align="end"
-        className="w-5
-      0"
-      >
+      <DropdownMenuContent align="end" className="w-50">
         {showViewDetails && (
           <>
             <DropdownMenuGroup>

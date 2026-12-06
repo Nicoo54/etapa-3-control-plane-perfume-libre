@@ -10,11 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
   ArrowLeft,
-  Box,
   Store,
   Tag,
   ImageIcon,
-  DollarSign,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";

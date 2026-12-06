@@ -1,14 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  ArrowRightLeft,
   Users,
-  Package,
-  Star,
-  Truck,
   Sun,
   Moon,
   Activity,
@@ -17,7 +13,7 @@ import {
   PackageOpen,
   ShieldAlert,
 } from "lucide-react";
-import { useState, Suspense } from "react";
+import { useState } from "react";
 import { useTheme } from "next-themes";
 import ClerkButton from "./ClerkButton";
 
@@ -30,20 +26,10 @@ const navItems = [
   { href: "/alertas", label: "Alertas", icon: Activity },
 ];
 
-function SidebarInner() {
+export function Sidebar() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [expanded, setExpanded] = useState(false);
   const { theme, setTheme } = useTheme();
-
-  const currentRange = searchParams.get("rango");
-
-  const createHrefWithRange = (baseHref: string) => {
-    if (currentRange) {
-      return `${baseHref}?rango=${currentRange}`;
-    }
-    return baseHref;
-  };
 
   return (
     <>
@@ -94,7 +80,7 @@ function SidebarInner() {
             return (
               <Link
                 key={item.href}
-                href={createHrefWithRange(item.href)}
+                href={item.href}
                 onClick={(e) => e.stopPropagation()}
                 className={`flex items-center rounded-lg whitespace-nowrap transition-colors ${
                   isActive
@@ -160,17 +146,5 @@ function SidebarInner() {
         </div>
       </aside>
     </>
-  );
-}
-
-export function Sidebar() {
-  return (
-    <Suspense
-      fallback={
-        <div className="w-18 shrink-0 h-screen bg-sidebar border-r border-border" />
-      }
-    >
-      <SidebarInner />
-    </Suspense>
   );
 }

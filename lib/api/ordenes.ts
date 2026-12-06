@@ -1,6 +1,7 @@
-"use server";
+import "server-only";
 
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth/require-admin";
 
 export interface OrdenResumen {
   id: string;
@@ -46,6 +47,7 @@ export interface RespuestaOrdenesPaginadas {
 export async function obtenerOrdenes(
   params: FiltrosOrdenesParams = {},
 ): Promise<RespuestaOrdenesPaginadas> {
+  await requireAdmin();
   const {
     page = 1,
     limit = 8,
@@ -74,6 +76,7 @@ export async function obtenerOrdenes(
 export async function obtenerDetalleOrden(
   id: string,
 ): Promise<OrdenDetalle | null> {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
@@ -204,6 +207,7 @@ async function obtenerDetalleOrdenMock(id: string): Promise<OrdenDetalle> {
 }
 
 export async function cancelarOrden(id: string) {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
@@ -228,6 +232,7 @@ export async function cancelarOrden(id: string) {
 }
 
 export async function reembolsarOrden(id: string) {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
@@ -256,6 +261,7 @@ export async function reembolsarOrden(id: string) {
 }
 
 export async function activarOrden(id: string) {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {

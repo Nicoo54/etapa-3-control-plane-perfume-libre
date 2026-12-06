@@ -1,3 +1,6 @@
+import "server-only";
+
+import { requireAdmin } from "@/lib/auth/require-admin";
 import { obtenerOrdenes } from "./ordenes";
 import { obtenerProductos } from "./productos";
 import { obtenerReportesPendientes } from "./moderacion";
@@ -14,6 +17,7 @@ export interface Alerta {
 }
 
 export async function obtenerAlertasActivas(): Promise<Alerta[]> {
+  await requireAdmin();
   const alertas: Alerta[] = [];
   const ahora = new Date();
 

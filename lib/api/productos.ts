@@ -1,6 +1,7 @@
-"use server";
+import "server-only";
 
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/auth/require-admin";
 
 export interface ProductoResumen {
   id: string;
@@ -28,7 +29,7 @@ export interface RespuestaProductosPaginados {
   currentPage: number;
 }
 
-let mockProductos: ProductoResumen[] = [
+const mockProductos: ProductoResumen[] = [
   {
     id: "prod_101",
     titulo: "Sauvage Eau de Parfum",
@@ -100,6 +101,7 @@ let mockProductos: ProductoResumen[] = [
 export async function obtenerProductos(
   params: FiltrosProductosParams = {},
 ): Promise<RespuestaProductosPaginados> {
+  await requireAdmin();
   const { page = 1, limit = 8, q = "", estado = "todos" } = params;
   const usarApiReal = process.env.USE_REAL_API === "true";
 
@@ -154,6 +156,7 @@ export async function obtenerProductos(
 export async function obtenerDetalleProducto(
   id: string,
 ): Promise<ProductoResumen | null> {
+  await requireAdmin();
   const useRealApi = process.env.USE_REAL_API === "true";
 
   if (useRealApi) {
@@ -181,6 +184,7 @@ export async function toggleEstadoProducto(
   id: string,
   estadoActual: "activo" | "pausado" | "borrado",
 ) {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
   const nuevoEstado = estadoActual === "activo" ? "pausado" : "activo";
 
@@ -210,6 +214,7 @@ export async function toggleEstadoProducto(
 }
 
 export async function borrarProducto(id: string) {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {

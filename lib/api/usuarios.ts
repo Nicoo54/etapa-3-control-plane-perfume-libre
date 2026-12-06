@@ -1,8 +1,31 @@
-"use server";
+import "server-only";
 
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { extraerRol } from "../utils";
+import { requireAdmin } from "@/lib/auth/require-admin";
+
+interface ClerkUserMetadata {
+  rol?: string;
+}
+
+function mapearRolDesdeMetadata(publicMetadata: unknown): RolUsuario {
+  const rolRaw = (publicMetadata as ClerkUserMetadata | undefined)?.rol
+    ?.trim()
+    .toUpperCase();
+
+  switch (rolRaw) {
+    case "ADMIN":
+      return "Admin";
+    case "SELLER":
+    case "VENDEDOR":
+      return "Vendedor";
+    case "SOPORTE":
+    case "SUPPORT":
+      return "Soporte";
+    default:
+      return "Comprador";
+  }
+}
 
 export interface UsuarioResumen {
   id: string;
@@ -52,6 +75,7 @@ export interface DetalleUsuarioComplete {
 }
 
 export async function obtenerUsuarios(): Promise<UsuarioResumen[]> {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
@@ -69,7 +93,7 @@ export async function obtenerUsuarios(): Promise<UsuarioResumen[]> {
 
         const estado = user.banned ? "Bloqueado" : "Activo";
 
-        const rol = extraerRol(emailPrincipal);
+        const rol = mapearRolDesdeMetadata(user.publicMetadata);
 
         return {
           id: user.id,
@@ -132,9 +156,10 @@ async function obtenerUsuariosMock(): Promise<UsuarioResumen[]> {
 export async function obtenerDetalleUsuario(
   id: string,
 ): Promise<DetalleUsuarioComplete | null> {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (!usarApiReal) {
+  if (usarApiReal) {
     try {
       return await obtenerDetalleUsuarioReal(id);
     } catch (error) {
@@ -158,7 +183,7 @@ async function obtenerDetalleUsuarioReal(id: string) {
     `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
     "Usuario Sin Nombre";
   const estado = user.banned ? "Bloqueado" : "Activo";
-  const rol = extraerRol(emailPrincipal);
+  const rol = mapearRolDesdeMetadata(user.publicMetadata);
 
   let buyerData, sellerData;
 
@@ -249,8 +274,14 @@ async function obtenerDetalleUsuarioMock(
 
 export async function cambiarRolUsuario(
   userId: string,
-  nuevoRol: "admin" | "user",
+  nuevoRol: "ADMIN" | "USER",
 ) {
+  await requireAdmin();
+
+  if (nuevoRol !== "ADMIN" && nuevoRol !== "USER") {
+    return { success: false, error: "Rol inválido" };
+  }
+
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (!usarApiReal) {
@@ -264,11 +295,12 @@ export async function cambiarRolUsuario(
     const client = await clerkClient();
     await client.users.updateUserMetadata(userId, {
       publicMetadata: {
-        role: nuevoRol,
+        rol: nuevoRol,
       },
     });
 
     revalidatePath("/usuarios");
+    revalidatePath(`/usuarios/${userId}`);
     return { success: true };
   } catch (error) {
     console.error("Error al cambiar rol:", error);
@@ -280,6 +312,7 @@ export async function toggleEstadoUsuario(
   userId: string,
   estadoActual: string,
 ) {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (!usarApiReal) {
@@ -299,33 +332,10 @@ export async function toggleEstadoUsuario(
     }
 
     revalidatePath("/usuarios");
+    revalidatePath(`/usuarios/${userId}`);
     return { success: true };
   } catch (error) {
     console.error("Error al cambiar estado:", error);
     return { success: false, error: "No se pudo actualizar el estado" };
-  }
-}
-
-export async function banearUsuario(userId: string) {
-  try {
-    const client = await clerkClient();
-    await client.users.banUser(userId);
-
-    revalidatePath(`/usuarios/${userId}`);
-    revalidatePath("/usuarios");
-  } catch (error) {
-    console.error("Error al banear usuario en Clerk:", error);
-  }
-}
-
-export async function desbanearUsuario(userId: string) {
-  try {
-    const client = await clerkClient();
-    await client.users.unbanUser(userId);
-
-    revalidatePath(`/usuarios/${userId}`);
-    revalidatePath("/usuarios");
-  } catch (error) {
-    console.error("Error al desbanear usuario en Clerk:", error);
   }
 }

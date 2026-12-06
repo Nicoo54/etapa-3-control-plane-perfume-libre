@@ -8,27 +8,56 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { obtenerEstadoServicios, ServicioStatus } from "@/lib/api/dashboard";
+import { obtenerEstadoServicios } from "@/lib/actions/dashboard";
+import type { ServicioStatus } from "@/lib/types/dashboard";
+
+async function fetchServiciosSafe(): Promise<ServicioStatus[] | null> {
+  try {
+    return await obtenerEstadoServicios();
+  } catch (error) {
+    console.error("Error al obtener estado de servicios:", error);
+    return null;
+  }
+}
 
 export function SystemStatusWidget() {
   const [servicios, setServicios] = useState<ServicioStatus[]>([]);
   const [loading, setLoading] = useState(true);
-  const [ultimaActualizacion, setUltimaActualizacion] = useState<Date>(
-    new Date(),
+  const [ultimaActualizacion, setUltimaActualizacion] = useState<Date | null>(
+    null,
   );
 
-  const fetchStatus = async () => {
+  const handleRefresh = async () => {
     setLoading(true);
-    const data = await obtenerEstadoServicios();
-    setServicios(data);
-    setUltimaActualizacion(new Date());
+    const data = await fetchServiciosSafe();
+    if (data) {
+      setServicios(data);
+      setUltimaActualizacion(new Date());
+    }
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchStatus();
-    const interval = setInterval(fetchStatus, 30000);
-    return () => clearInterval(interval);
+    let cancelled = false;
+
+    const syncStatus = () => {
+      void fetchServiciosSafe().then((data) => {
+        if (cancelled) return;
+        if (data) {
+          setServicios(data);
+          setUltimaActualizacion(new Date());
+        }
+        setLoading(false);
+      });
+    };
+
+    syncStatus();
+    const interval = setInterval(syncStatus, 30000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
   return (
@@ -42,10 +71,13 @@ export function SystemStatusWidget() {
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs text-muted-foreground hidden sm:inline-block">
-            Último ping: {ultimaActualizacion.toLocaleTimeString("es-AR")}
+            Último ping:{" "}
+            {ultimaActualizacion
+              ? ultimaActualizacion.toLocaleTimeString("es-AR")
+              : "--:--:--"}
           </span>
           <button
-            onClick={fetchStatus}
+            onClick={handleRefresh}
             disabled={loading}
             className="text-muted-foreground hover:text-foreground transition-colors"
           >

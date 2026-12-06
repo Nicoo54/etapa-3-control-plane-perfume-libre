@@ -2,6 +2,7 @@ import {
   ejecutarModeracion,
   obtenerDetalleReporte,
 } from "@/lib/api/moderacion";
+import { requireAdmin } from "@/lib/auth/require-admin";
 import {
   Card,
   CardContent,
@@ -49,14 +50,17 @@ export default async function DetalleModeracionPage({
 
   async function handleRechazar() {
     "use server";
+    await requireAdmin();
     await ejecutarModeracion(id, "RECHAZAR");
   }
   async function handleOcultar() {
     "use server";
+    await requireAdmin();
     await ejecutarModeracion(id, "OCULTAR");
   }
   async function handleEliminar() {
     "use server";
+    await requireAdmin();
     await ejecutarModeracion(id, "ELIMINAR");
   }
 
@@ -106,7 +110,7 @@ export default async function DetalleModeracionPage({
                   ))}
                 </div>
                 <p className="text-foreground text-lg italic">
-                  "{reporte.resenaComentario}"
+                  &ldquo;{reporte.resenaComentario}&rdquo;
                 </p>
               </div>
 

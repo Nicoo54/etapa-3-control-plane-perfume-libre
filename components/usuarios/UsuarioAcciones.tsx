@@ -21,7 +21,7 @@ import {
   User,
 } from "lucide-react";
 import Link from "next/link";
-import { cambiarRolUsuario, toggleEstadoUsuario } from "@/lib/api/usuarios";
+import { cambiarRolUsuario, toggleEstadoUsuario } from "@/lib/actions/usuarios";
 
 interface UsuarioAccionesProps {
   user: {
@@ -38,7 +38,7 @@ export function UsuarioAcciones({
 }: UsuarioAccionesProps) {
   const [isPending, startTransition] = useTransition();
 
-  const handleCambiarRol = (nuevoRol: "admin" | "user") => {
+  const handleCambiarRol = (nuevoRol: "ADMIN" | "USER") => {
     startTransition(async () => {
       await cambiarRolUsuario(user.id, nuevoRol);
     });
@@ -92,7 +92,7 @@ export function UsuarioAcciones({
           {user.rol !== "Admin" ? (
             <DropdownMenuItem
               className="cursor-pointer"
-              onClick={() => handleCambiarRol("admin")}
+              onClick={() => handleCambiarRol("ADMIN")}
             >
               <Shield className="w-4 h-4 mr-2" />
               Hacer Administrador
@@ -100,7 +100,7 @@ export function UsuarioAcciones({
           ) : (
             <DropdownMenuItem
               className="cursor-pointer"
-              onClick={() => handleCambiarRol("user")}
+              onClick={() => handleCambiarRol("USER")}
             >
               <User className="w-4 h-4 mr-2" />
               Quitar Admin

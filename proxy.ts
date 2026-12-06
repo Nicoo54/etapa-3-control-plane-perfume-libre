@@ -1,20 +1,28 @@
-import { clerkMiddleware, createClerkClient } from "@clerk/nextjs/server";
+import { clerkClient, clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const clerkClient = createClerkClient({
-  secretKey: process.env.CLERK_SECRET_KEY,
-});
+interface MetadataClaims {
+  rol?: string;
+}
 
 export default clerkMiddleware(async (auth, req) => {
-  const { userId, sessionClaims } = await auth();
+  const { userId, sessionClaims, redirectToSignIn } = await auth();
 
   if (!userId) {
-    return (await auth()).redirectToSignIn();
+    return redirectToSignIn();
   }
 
-  const rol = (sessionClaims?.metadata as any)?.role || "invitado";
+  let rol =
+    (sessionClaims?.metadata as MetadataClaims | undefined)?.rol ??
+    (sessionClaims as MetadataClaims | undefined)?.rol;
 
-  if (rol !== "admin" && !req.url.includes("/unauthorized")) {
+  if (!rol) {
+    const client = await clerkClient();
+    const user = await client.users.getUser(userId);
+    rol = (user.publicMetadata as MetadataClaims | undefined)?.rol;
+  }
+
+  if (rol !== "ADMIN" && req.nextUrl.pathname !== "/unauthorized") {
     const unauthorizedUrl = new URL("/unauthorized", req.url);
     return NextResponse.redirect(unauthorizedUrl);
   }

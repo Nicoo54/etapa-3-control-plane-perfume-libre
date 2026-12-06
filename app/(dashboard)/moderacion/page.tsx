@@ -104,7 +104,7 @@ export default async function ModeracionPage({
                       <MessageSquareWarning className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" />
                       <div>
                         <p className="font-medium text-sm line-clamp-1">
-                          "{r.resenaComentario}"
+                          &ldquo;{r.resenaComentario}&rdquo;
                         </p>
                         <p className="text-xs text-muted-foreground font-mono mt-0.5">
                           Autor: {r.compradorReportanteId} | Ticket:{" "}

@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, Eye, Ban, Undo2, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { cancelarOrden, reembolsarOrden } from "@/lib/api/ordenes";
+import { cancelarOrden, reembolsarOrden } from "@/lib/actions/ordenes";
 
 export function OrdenAcciones({
   id,

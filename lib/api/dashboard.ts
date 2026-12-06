@@ -1,17 +1,8 @@
-"use server";
+import "server-only";
+import { requireAdmin } from "@/lib/auth/require-admin";
+import type { MetricasDashboard, ServicioStatus } from "@/lib/types/dashboard";
 
-export interface ServicioStatus {
-  nombre: string;
-  estado: "operativo" | "degradado" | "caido";
-  ping: string;
-}
-
-export interface MetricasDashboard {
-  usuariosActivos: string;
-  productosCatalogo: string;
-  ordenesHoy: string;
-  reportesPendientes: string;
-}
+export type { MetricasDashboard, ServicioStatus };
 
 /*
     Función para obtener el estado de los servicios.
@@ -20,6 +11,7 @@ export interface MetricasDashboard {
     Si responde en menos de 3 segundos, se considera "operativo".
 */
 export async function obtenerEstadoServicios(): Promise<ServicioStatus[]> {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
@@ -58,7 +50,7 @@ export async function obtenerEstadoServicios(): Promise<ServicioStatus[]> {
           estado,
           ping: `${pingMs}ms`,
         };
-      } catch (error) {
+      } catch {
         return {
           nombre: servicio.nombre,
           estado: "caido" as const,
@@ -102,6 +94,7 @@ export async function obtenerEstadoServicios(): Promise<ServicioStatus[]> {
 }
 
 export async function obtenerMetricasGlobales(): Promise<MetricasDashboard> {
+  await requireAdmin();
   const usarApiReal = process.env.USE_REAL_API === "true";
 
   if (usarApiReal) {
