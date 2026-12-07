@@ -3,6 +3,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { mockPerfumes } from "@/lib/mocks/perfumes";
 import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
 import {
   type ActionResult,
@@ -219,7 +220,7 @@ async function obtenerOrdenesMock(
       compradorId: "user_2X9aB1",
       vendedorId: "user_3Y8cC2",
       fecha: "2026-03-01T10:00:00Z",
-      total: 45000,
+      total: 4500000,
       estadoPago: "Pagado",
       estadoEnvio: "Entregado",
     },
@@ -228,7 +229,7 @@ async function obtenerOrdenesMock(
       compradorId: "user_5W6eE4",
       vendedorId: "user_3Y8cC2",
       fecha: "2026-03-05T14:30:00Z",
-      total: 82000,
+      total: 8200000,
       estadoPago: "Pendiente",
       estadoEnvio: "Pendiente",
     },
@@ -237,7 +238,7 @@ async function obtenerOrdenesMock(
       compradorId: "user_2X9aB1",
       vendedorId: "user_4Z7dD3",
       fecha: "2026-04-08T11:20:00Z",
-      total: 120000,
+      total: 12000000,
       estadoPago: "Pagado",
       estadoEnvio: "En Tránsito",
     },
@@ -246,7 +247,7 @@ async function obtenerOrdenesMock(
       compradorId: "user_5W6eE4",
       vendedorId: "user_4Z7dD3",
       fecha: "2026-03-09T09:15:00Z",
-      total: 35000,
+      total: 3500000,
       estadoPago: "Reembolsado",
       estadoEnvio: "Pendiente",
     },
@@ -286,21 +287,23 @@ async function obtenerOrdenesMock(
 
 async function obtenerDetalleOrdenMock(id: string): Promise<OrdenDetalle> {
   await new Promise((resolve) => setTimeout(resolve, 400));
+  const perfumeBase = mockPerfumes[0];
+
   return {
     id,
     compradorId: "user_2X9aB1",
     vendedorId: "user_3Y8cC2",
     fecha: new Date().toISOString(),
-    total: 125000,
+    total: perfumeBase?.precio ?? 125000,
     estadoPago: id === "ord_1002" ? "Pendiente" : "Pagado",
     estadoEnvio: id === "ord_1003" ? "Entregado" : "En Tránsito",
     items: [
       {
-        productoId: "prod_1",
-        nombre: "Dior Sauvage 100ml",
+        productoId: perfumeBase?.id ?? "1",
+        nombre: perfumeBase?.nombre ?? "Chanel No. 5 Eau de Parfum",
         cantidad: 1,
-        precio: 120000,
-        imagenUrl: "/images/dior-sauvage.jpg",
+        precio: perfumeBase?.precio ?? 21000000,
+        imagenUrl: perfumeBase?.imagenesUrl[0] ?? "",
       },
     ],
     envioInfo: {

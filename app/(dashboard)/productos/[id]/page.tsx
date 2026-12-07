@@ -13,10 +13,12 @@ import {
   Store,
   Tag,
   ImageIcon,
+  Star,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatearDinero } from "@/lib/utils";
+import { formatearDinero, isAllowedImageUrl } from "@/lib/utils";
 import { ProductoAcciones } from "@/components/productos/ProductoAcciones";
 import { idSchema } from "@/lib/validation/schemas";
 
@@ -82,12 +84,14 @@ export default async function DetalleProductoPage({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Imagen Gigante */}
-        <div className="md:col-span-1 border border-border rounded-xl overflow-hidden bg-muted flex items-center justify-center min-h-75">
-          {prod.imagenUrl ? (
-            <img
+        <div className="md:col-span-1 relative border border-border rounded-xl overflow-hidden bg-muted flex items-center justify-center min-h-75">
+          {isAllowedImageUrl(prod.imagenUrl) ? (
+            <Image
               src={prod.imagenUrl}
               alt={prod.titulo}
-              className="w-full h-full object-cover"
+              fill
+              sizes="(max-width: 768px) 100vw, 33vw"
+              className="object-cover"
             />
           ) : (
             <div className="text-center text-muted-foreground opacity-60">
@@ -128,6 +132,17 @@ export default async function DetalleProductoPage({
                   {prod.stock} unidades
                 </p>
               </div>
+              <div className="p-3 bg-muted/30 border border-border/50 rounded-lg">
+                <p className="text-xs text-muted-foreground mb-1">
+                  Calificación del Producto
+                </p>
+                <p className="font-semibold flex items-center gap-1.5">
+                  <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                  {prod.calificacionProducto !== undefined
+                    ? `${prod.calificacionProducto.toFixed(1)} / 5`
+                    : "Sin calificaciones"}
+                </p>
+              </div>
             </CardContent>
           </Card>
 
@@ -144,7 +159,15 @@ export default async function DetalleProductoPage({
             <CardContent>
               <div className="flex items-center justify-between p-3 bg-muted/30 border border-border/50 rounded-lg">
                 <div>
-                  <p className="font-semibold">{prod.vendedorNombre}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold">{prod.vendedorNombre}</p>
+                    {prod.calificacionVendedor !== undefined && (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-500">
+                        <Star className="w-3.5 h-3.5 fill-amber-500" />
+                        {prod.calificacionVendedor.toFixed(1)} / 5
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-muted-foreground font-mono">
                     {prod.vendedorId}
                   </p>

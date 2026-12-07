@@ -109,72 +109,29 @@ function isClerkNotFoundError(error: unknown): boolean {
 export async function obtenerUsuarios(): Promise<UsuarioResumen[]> {
   await requireAdmin();
 
-  if (isRealApiEnabled()) {
-    validateRealApiEnv();
-    const client = await clerkClient();
-    const response = await client.users.getUserList();
+  const client = await clerkClient();
+  const response = await client.users.getUserList({ limit: 100 });
 
-    return response.data.map((user) => {
-      const emailPrincipal =
-        user.emailAddresses[0]?.emailAddress || "Sin email";
+  return response.data.map((user) => {
+    const emailPrincipal =
+      user.emailAddresses[0]?.emailAddress || "Sin email";
 
-      const nombreCompleto =
-        `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
-        "Usuario Sin Nombre";
+    const nombreCompleto =
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+      "Usuario Sin Nombre";
 
-      const estado = user.banned ? "Bloqueado" : "Activo";
-      const rol = mapearRolDesdeMetadata(user.publicMetadata);
+    const estado = user.banned ? "Bloqueado" : "Activo";
+    const rol = mapearRolDesdeMetadata(user.publicMetadata);
 
-      return {
-        id: user.id,
-        nombre: nombreCompleto,
-        email: emailPrincipal,
-        rol,
-        estado,
-        fechaRegistro: new Date(user.createdAt).toISOString(),
-      };
-    });
-  }
-
-  return obtenerUsuariosMock();
-}
-
-async function obtenerUsuariosMock(): Promise<UsuarioResumen[]> {
-  await new Promise((resolve) => setTimeout(resolve, 400));
-  return [
-    {
-      id: "user_2X9aB1",
-      nombre: "Nicolás Comprador",
-      email: "nico@ejemplo.com",
-      rol: "Comprador",
-      estado: "Activo",
-      fechaRegistro: "2026-01-15",
-    },
-    {
-      id: "user_3Y8cC2",
-      nombre: "Aromas VIP",
-      email: "ventas@aromasvip.com",
-      rol: "Vendedor",
-      estado: "Activo",
-      fechaRegistro: "2026-02-10",
-    },
-    {
-      id: "user_4Z7dD3",
-      nombre: "Usuario Bloqueado",
-      email: "scammer@ejemplo.com",
-      rol: "Vendedor",
-      estado: "Bloqueado",
-      fechaRegistro: "2026-03-01",
-    },
-    {
-      id: "user_5W6eE4",
-      nombre: "Martina Tester",
-      email: "martina@ejemplo.com",
-      rol: "Comprador",
-      estado: "Activo",
-      fechaRegistro: "2026-06-20",
-    },
-  ];
+    return {
+      id: user.id,
+      nombre: nombreCompleto,
+      email: emailPrincipal,
+      rol,
+      estado,
+      fechaRegistro: new Date(user.createdAt).toISOString(),
+    };
+  });
 }
 
 export async function obtenerDetalleUsuario(
@@ -185,21 +142,10 @@ export async function obtenerDetalleUsuario(
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) return null;
 
-  if (isRealApiEnabled()) {
-    validateRealApiEnv();
-    return obtenerDetalleUsuarioReal(parsedId.data);
-  }
-
-  return obtenerDetalleUsuarioMock(parsedId.data);
-}
-
-async function obtenerDetalleUsuarioReal(
-  id: string,
-): Promise<DetalleUsuarioComplete | null> {
   const client = await clerkClient();
   let user;
   try {
-    user = await client.users.getUser(id);
+    user = await client.users.getUser(parsedId.data);
   } catch (error) {
     if (isClerkNotFoundError(error)) {
       return null;
@@ -214,48 +160,62 @@ async function obtenerDetalleUsuarioReal(
   const estado = user.banned ? "Bloqueado" : "Activo";
   const rol = mapearRolDesdeMetadata(user.publicMetadata);
 
-  const encodedId = encodeURIComponent(id);
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
+    const encodedId = encodeURIComponent(parsedId.data);
 
-  const [buyerStats, buyerFeedback, sellerStats, sellerFeedback] =
-    await Promise.all([
-      fetchAdminJsonOrNull("buyer", `/api/admin/usuarios/${encodedId}`, {
-        schema: buyerStatsSchema,
-      }),
-      fetchAdminJsonOrNull(
-        "feedback",
-        `/api/admin/compradores/${encodedId}/metricas`,
-        { schema: buyerFeedbackSchema },
-      ),
-      fetchAdminJsonOrNull("seller", `/api/admin/vendedores/${encodedId}`, {
-        schema: sellerStatsSchema,
-      }),
-      fetchAdminJsonOrNull(
-        "feedback",
-        `/api/admin/vendedores/${encodedId}/metricas`,
-        { schema: sellerFeedbackSchema },
-      ),
-    ]);
+    const [buyerStats, buyerFeedback, sellerStats, sellerFeedback] =
+      await Promise.all([
+        fetchAdminJsonOrNull("buyer", `/api/admin/usuarios/${encodedId}`, {
+          schema: buyerStatsSchema,
+        }),
+        fetchAdminJsonOrNull(
+          "feedback",
+          `/api/admin/compradores/${encodedId}/metricas`,
+          { schema: buyerFeedbackSchema },
+        ),
+        fetchAdminJsonOrNull("seller", `/api/admin/vendedores/${encodedId}`, {
+          schema: sellerStatsSchema,
+        }),
+        fetchAdminJsonOrNull(
+          "feedback",
+          `/api/admin/vendedores/${encodedId}/metricas`,
+          { schema: sellerFeedbackSchema },
+        ),
+      ]);
 
-  const buyerInfo =
-    buyerStats || buyerFeedback
-      ? {
-          comprasTotales: buyerStats?.comprasTotales ?? 0,
-          direcciones: buyerStats?.direcciones ?? 0,
-          calificacionesEnviadas: buyerFeedback?.calificacionesEnviadas ?? 0,
-          reportesEnviados: buyerFeedback?.reportesEnviados ?? 0,
-          calificacionPromedio: buyerFeedback?.calificacionPromedioDada ?? 0,
-        }
-      : undefined;
+    const buyerInfo =
+      buyerStats || buyerFeedback
+        ? {
+            comprasTotales: buyerStats?.comprasTotales ?? 0,
+            direcciones: buyerStats?.direcciones ?? 0,
+            calificacionesEnviadas: buyerFeedback?.calificacionesEnviadas ?? 0,
+            reportesEnviados: buyerFeedback?.reportesEnviados ?? 0,
+            calificacionPromedio: buyerFeedback?.calificacionPromedioDada ?? 0,
+          }
+        : undefined;
 
-  const sellerInfo =
-    sellerStats || sellerFeedback
-      ? {
-          productosActivos: sellerStats?.productosActivos ?? 0,
-          ventasTotales: sellerStats?.ventasTotales ?? 0,
-          calificacion: sellerFeedback?.calificacion ?? 0,
-          reportesRecibidos: sellerFeedback?.reportesRecibidos ?? 0,
-        }
-      : undefined;
+    const sellerInfo =
+      sellerStats || sellerFeedback
+        ? {
+            productosActivos: sellerStats?.productosActivos ?? 0,
+            ventasTotales: sellerStats?.ventasTotales ?? 0,
+            calificacion: sellerFeedback?.calificacion ?? 0,
+            reportesRecibidos: sellerFeedback?.reportesRecibidos ?? 0,
+          }
+        : undefined;
+
+    return {
+      id: user.id,
+      nombre: nombreCompleto,
+      email: emailPrincipal,
+      rol,
+      estado,
+      fechaRegistro: new Date(user.createdAt).toISOString(),
+      buyerInfo,
+      sellerInfo,
+    };
+  }
 
   return {
     id: user.id,
@@ -264,49 +224,22 @@ async function obtenerDetalleUsuarioReal(
     rol,
     estado,
     fechaRegistro: new Date(user.createdAt).toISOString(),
-    buyerInfo,
-    sellerInfo,
-  };
-}
-
-async function obtenerDetalleUsuarioMock(
-  id: string,
-): Promise<DetalleUsuarioComplete | null> {
-  await new Promise((resolve) => setTimeout(resolve, 400));
-
-  const esVendedor = id.includes("3Y8") || id.includes("4Z7");
-
-  if (esVendedor) {
-    return {
-      id,
-      nombre: "Aromas VIP",
-      email: "ventas@aromasvip.com",
-      rol: "Vendedor",
-      estado: id.includes("4Z7") ? "Bloqueado" : "Activo",
-      fechaRegistro: "2026-02-10T10:00:00Z",
-      sellerInfo: {
-        productosActivos: 45,
-        ventasTotales: 128,
-        calificacion: 4.8,
-        reportesRecibidos: id.includes("4Z7") ? 5 : 0,
-      },
-    };
-  }
-
-  return {
-    id,
-    nombre: "Nicolás Comprador",
-    email: "nico@ejemplo.com",
-    rol: "Comprador",
-    estado: "Activo",
-    fechaRegistro: "2026-01-15T10:00:00Z",
     buyerInfo: {
       comprasTotales: 15,
       direcciones: 3,
       calificacionesEnviadas: 20,
-      reportesEnviados: 5,
+      reportesEnviados: 2,
       calificacionPromedio: 4.8,
     },
+    sellerInfo:
+      rol === "Vendedor"
+        ? {
+            productosActivos: 12,
+            ventasTotales: 48,
+            calificacion: 4.7,
+            reportesRecibidos: 0,
+          }
+        : undefined,
   };
 }
 
@@ -322,14 +255,6 @@ export async function cambiarRolUsuario(
     return { ok: false, error: "Parámetros de rol inválidos." };
   }
 
-  if (!isRealApiEnabled()) {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    revalidatePath("/usuarios");
-    revalidatePath(`/usuarios/${parsedId.data}`);
-    return { ok: true };
-  }
-
-  validateRealApiEnv();
   try {
     const client = await clerkClient();
     await client.users.updateUserMetadata(parsedId.data, {
@@ -358,14 +283,6 @@ export async function toggleEstadoUsuario(
     return { ok: false, error: "Identificador de usuario inválido." };
   }
 
-  if (!isRealApiEnabled()) {
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    revalidatePath("/usuarios");
-    revalidatePath(`/usuarios/${parsedId.data}`);
-    return { ok: true };
-  }
-
-  validateRealApiEnv();
   try {
     const client = await clerkClient();
 

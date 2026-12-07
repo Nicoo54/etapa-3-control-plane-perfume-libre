@@ -13,11 +13,13 @@ import {
   ArrowLeft,
   Box,
   CreditCard,
+  ImageIcon,
   Package,
   Store,
   Truck,
   User,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -28,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatearDinero } from "@/lib/utils";
+import { formatearDinero, isAllowedImageUrl } from "@/lib/utils";
 import { OrdenAcciones } from "@/components/ordenes/OrdenAcciones";
 import { idSchema } from "@/lib/validation/schemas";
 
@@ -184,12 +186,18 @@ export default async function DetalleOrdenPage({
               <TableRow key={item.productoId}>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted">
-                      <img
-                        src={item.imagenUrl || "/placeholder-perfume.jpg"}
-                        alt={item.nombre}
-                        className="h-full w-full object-cover"
-                      />
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center text-muted-foreground">
+                      {isAllowedImageUrl(item.imagenUrl) ? (
+                        <Image
+                          src={item.imagenUrl}
+                          alt={item.nombre}
+                          fill
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="w-4 h-4 opacity-60" />
+                      )}
                     </div>
                     <div>
                       <div className="font-medium text-foreground">

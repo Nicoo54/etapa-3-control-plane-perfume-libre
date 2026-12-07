@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { centavosAPesos, formatearDinero } from "@/lib/utils";
 import { obtenerOrdenes } from "./ordenes";
 import { obtenerProductos } from "./productos";
 import { obtenerReportesPendientes } from "./moderacion";
@@ -60,7 +61,7 @@ export async function obtenerAlertasActivas(): Promise<Alerta[]> {
   // 2. ALERTA DE PRECIO: Posible estafa o error de tipeo (Menos de $10.000)
   // ============================================================================
   const productosSospechosos = catalogoData.productos.filter(
-    (p) => p.precio < 10000 && p.estado === "activo",
+    (p) => centavosAPesos(p.precio) < 10000 && p.estado === "activo",
   );
 
   productosSospechosos.forEach((prod) => {
@@ -69,7 +70,7 @@ export async function obtenerAlertasActivas(): Promise<Alerta[]> {
       tipo: "PRECIO",
       severidad: "ALTA",
       titulo: "Precio irrisorio detectado",
-      descripcion: `El vendedor ${prod.vendedorNombre} publicó "${prod.titulo}" a un valor anormalmente bajo ($${prod.precio}).`,
+      descripcion: `El vendedor ${prod.vendedorNombre} publicó "${prod.titulo}" a un valor anormalmente bajo (${formatearDinero(prod.precio)}).`,
       fechaDeteccion: ahora.toISOString(),
       entidadId: prod.id,
       accionUrl: `/productos/${prod.id}`,

@@ -11,9 +11,20 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { FiltrosProductos } from "@/components/productos/FiltrosProductos";
 import { ProductoAcciones } from "@/components/productos/ProductoAcciones";
-import { buildPageQueryHref, formatearDinero } from "@/lib/utils";
+import {
+  buildPageQueryHref,
+  formatearDinero,
+  isAllowedImageUrl,
+} from "@/lib/utils";
+import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, PackageSearch } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImageIcon,
+  PackageSearch,
+  Star,
+} from "lucide-react";
 
 import {
   estadoProductoFiltroSchema,
@@ -88,21 +99,47 @@ export default async function ProductosPage({
                 >
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 shrink-0 rounded-md border bg-muted flex items-center justify-center text-xs">
-                        IMG
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center text-muted-foreground">
+                        {isAllowedImageUrl(prod.imagenUrl) ? (
+                          <Image
+                            src={prod.imagenUrl}
+                            alt={prod.titulo}
+                            fill
+                            sizes="40px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 opacity-60" />
+                        )}
                       </div>
                       <div>
                         <div className="font-semibold text-foreground">
                           {prod.titulo}
                         </div>
-                        <div className="text-xs text-muted-foreground font-mono">
-                          {prod.marca} • {prod.id}
+                        <div className="text-xs text-muted-foreground font-mono flex items-center gap-2">
+                          <span>
+                            {prod.marca} • {prod.id}
+                          </span>
+                          {prod.calificacionProducto !== undefined && (
+                            <span className="inline-flex items-center gap-0.5 text-amber-500 font-sans font-medium">
+                              <Star className="w-3 h-3 fill-amber-500" />
+                              {prod.calificacionProducto.toFixed(1)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs">
-                    <div className="font-medium">{prod.vendedorNombre}</div>
+                    <div className="font-medium flex items-center gap-1.5">
+                      <span>{prod.vendedorNombre}</span>
+                      {prod.calificacionVendedor !== undefined && (
+                        <span className="inline-flex items-center gap-0.5 text-amber-500">
+                          <Star className="w-3 h-3 fill-amber-500" />
+                          {prod.calificacionVendedor.toFixed(1)}
+                        </span>
+                      )}
+                    </div>
                     <div
                       className="text-muted-foreground truncate w-24"
                       title={prod.vendedorId}

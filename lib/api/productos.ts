@@ -3,6 +3,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { mockPerfumes } from "@/lib/mocks/perfumes";
 import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
 import {
   type ActionResult,
@@ -29,6 +30,8 @@ export interface ProductoResumen {
   vendedorId: string;
   vendedorNombre: string;
   imagenUrl: string;
+  calificacionProducto?: number;
+  calificacionVendedor?: number;
 }
 
 export interface FiltrosProductosParams {
@@ -55,6 +58,8 @@ const productoResumenSchema = z.object({
   vendedorId: z.string(),
   vendedorNombre: z.string(),
   imagenUrl: z.string().optional().default(""),
+  calificacionProducto: z.number().optional(),
+  calificacionVendedor: z.number().optional(),
 });
 
 const productosPaginadosSchema = apiObjectSchema(
@@ -75,74 +80,19 @@ const productoMutationResponseSchema = apiObjectSchema(
   }),
 );
 
-const mockProductos: ProductoResumen[] = [
-  {
-    id: "prod_101",
-    titulo: "Sauvage Eau de Parfum",
-    marca: "Dior",
-    precio: 210000,
-    stock: 45,
-    estado: "activo",
-    vendedorId: "user_3Y8cC2",
-    vendedorNombre: "Aromas VIP",
-    imagenUrl: "",
-  },
-  {
-    id: "prod_102",
-    titulo: "Invictus Victory",
-    marca: "Paco Rabanne",
-    precio: 185000,
-    stock: 12,
-    estado: "activo",
-    vendedorId: "user_3Y8cC2",
-    vendedorNombre: "Aromas VIP",
-    imagenUrl: "",
-  },
-  {
-    id: "prod_103",
-    titulo: "La Vie Est Belle",
-    marca: "Lancôme",
-    precio: 195000,
-    stock: 0,
-    estado: "pausado",
-    vendedorId: "user_9A1bC3",
-    vendedorNombre: "Perfumería Sur",
-    imagenUrl: "",
-  },
-  {
-    id: "prod_104",
-    titulo: "One Million Royal",
-    marca: "Paco Rabanne",
-    precio: 175000,
-    stock: 5,
-    estado: "borrado",
-    vendedorId: "user_4Z7dD3",
-    vendedorNombre: "Usuario Fake",
-    imagenUrl: "",
-  },
-  {
-    id: "prod_105",
-    titulo: "Acqua Di Gio Profondo",
-    marca: "Giorgio Armani",
-    precio: 220000,
-    stock: 8,
-    estado: "activo",
-    vendedorId: "user_3Y8cC2",
-    vendedorNombre: "Aromas VIP",
-    imagenUrl: "",
-  },
-  {
-    id: "prod_106",
-    titulo: "CH Men Privé",
-    marca: "Carolina Herrera",
-    precio: 165000,
-    stock: 2,
-    estado: "activo",
-    vendedorId: "user_9A1bC3",
-    vendedorNombre: "Perfumería Sur",
-    imagenUrl: "",
-  },
-];
+const mockProductos: ProductoResumen[] = mockPerfumes.map((perfume) => ({
+  id: perfume.id,
+  titulo: perfume.nombre,
+  marca: perfume.marca,
+  precio: perfume.precio,
+  stock: 15,
+  estado: "activo",
+  vendedorId: "user_3Y8cC2",
+  vendedorNombre: perfume.vendedor,
+  imagenUrl: perfume.imagenesUrl[0] ?? "",
+  calificacionProducto: perfume.calificacionProducto,
+  calificacionVendedor: perfume.calificacionVendedor,
+}));
 
 export async function obtenerProductos(
   params: FiltrosProductosParams = {},
