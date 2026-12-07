@@ -11,9 +11,15 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { FiltrosProductos } from "@/components/productos/FiltrosProductos";
 import { ProductoAcciones } from "@/components/productos/ProductoAcciones";
-import { formatearDinero } from "@/lib/utils";
+import { buildPageQueryHref, formatearDinero } from "@/lib/utils";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, PackageSearch } from "lucide-react";
+
+import {
+  estadoProductoFiltroSchema,
+  pageSchema,
+  searchQuerySchema,
+} from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -23,14 +29,16 @@ export default async function ProductosPage({
   searchParams: Promise<{ q?: string; estado?: string; page?: string }>;
 }) {
   const resolvedParams = await searchParams;
-  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const query = searchQuerySchema.parse(resolvedParams?.q);
+  const estado = estadoProductoFiltroSchema.parse(resolvedParams?.estado);
+  const currentPage = pageSchema.parse(resolvedParams?.page);
   const ITEMS_PER_PAGE = 8;
 
   const { productos, totalPages, totalCount } = await obtenerProductos({
     page: currentPage,
     limit: ITEMS_PER_PAGE,
-    q: resolvedParams?.q || "",
-    estado: resolvedParams?.estado || "todos",
+    q: query,
+    estado,
   });
 
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -151,7 +159,11 @@ export default async function ProductosPage({
           </p>
           <div className="flex gap-2">
             <Link
-              href={`?q=${resolvedParams?.q || ""}&estado=${resolvedParams?.estado || "todos"}&page=${currentPage - 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                estado,
+                page: currentPage - 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",
@@ -162,7 +174,11 @@ export default async function ProductosPage({
               <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
             </Link>
             <Link
-              href={`?q=${resolvedParams?.q || ""}&estado=${resolvedParams?.estado || "todos"}&page=${currentPage + 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                estado,
+                page: currentPage + 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",

@@ -11,9 +11,16 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { FiltrosOrdenes } from "@/components/ordenes/FiltrosOrdenes";
 import { OrdenAcciones } from "@/components/ordenes/OrdenAcciones";
-import { formatearDinero } from "@/lib/utils";
+import { buildPageQueryHref, formatearDinero } from "@/lib/utils";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+
+import {
+  estadoEnvioFiltroSchema,
+  estadoPagoFiltroSchema,
+  pageSchema,
+  searchQuerySchema,
+} from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +36,10 @@ export default async function OrdenesPage({
 }) {
   const resolvedParams = await searchParams;
 
-  const query = resolvedParams?.q || "";
-  const estadoPago = resolvedParams?.pago || "todos";
-  const estadoEnvio = resolvedParams?.envio || "todos";
-  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const query = searchQuerySchema.parse(resolvedParams?.q);
+  const estadoPago = estadoPagoFiltroSchema.parse(resolvedParams?.pago);
+  const estadoEnvio = estadoEnvioFiltroSchema.parse(resolvedParams?.envio);
+  const currentPage = pageSchema.parse(resolvedParams?.page);
   const ITEMS_PER_PAGE = 8;
 
   const { ordenes, totalPages, totalCount } = await obtenerOrdenes({
@@ -155,7 +162,12 @@ export default async function OrdenesPage({
           </p>
           <div className="flex gap-2">
             <Link
-              href={`?q=${query}&pago=${estadoPago}&envio=${estadoEnvio}&page=${currentPage - 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                pago: estadoPago,
+                envio: estadoEnvio,
+                page: currentPage - 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",
@@ -166,7 +178,12 @@ export default async function OrdenesPage({
               <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
             </Link>
             <Link
-              href={`?q=${query}&pago=${estadoPago}&envio=${estadoEnvio}&page=${currentPage + 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                pago: estadoPago,
+                envio: estadoEnvio,
+                page: currentPage + 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",

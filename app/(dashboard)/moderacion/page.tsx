@@ -18,6 +18,13 @@ import {
   MessageSquareWarning,
 } from "lucide-react";
 
+import { buildPageQueryHref } from "@/lib/utils";
+import {
+  motivoReporteFiltroSchema,
+  pageSchema,
+  searchQuerySchema,
+} from "@/lib/validation/schemas";
+
 export const dynamic = "force-dynamic";
 
 export default async function ModeracionPage({
@@ -26,14 +33,16 @@ export default async function ModeracionPage({
   searchParams: Promise<{ q?: string; motivo?: string; page?: string }>;
 }) {
   const resolvedParams = await searchParams;
-  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const query = searchQuerySchema.parse(resolvedParams?.q);
+  const motivo = motivoReporteFiltroSchema.parse(resolvedParams?.motivo);
+  const currentPage = pageSchema.parse(resolvedParams?.page);
   const ITEMS_PER_PAGE = 8;
 
   const { reportes, totalPages, totalCount } = await obtenerReportesPendientes({
     page: currentPage,
     limit: ITEMS_PER_PAGE,
-    q: resolvedParams?.q || "",
-    motivo: resolvedParams?.motivo || "todos",
+    q: query,
+    motivo,
   });
 
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -148,7 +157,11 @@ export default async function ModeracionPage({
           </p>
           <div className="flex gap-2">
             <Link
-              href={`?q=${resolvedParams?.q || ""}&motivo=${resolvedParams?.motivo || "todos"}&page=${currentPage - 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                motivo,
+                page: currentPage - 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",
@@ -159,7 +172,11 @@ export default async function ModeracionPage({
               <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
             </Link>
             <Link
-              href={`?q=${resolvedParams?.q || ""}&motivo=${resolvedParams?.motivo || "todos"}&page=${currentPage + 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                motivo,
+                page: currentPage + 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",

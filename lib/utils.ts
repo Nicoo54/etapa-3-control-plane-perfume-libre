@@ -12,3 +12,15 @@ export function formatearDinero(monto: number) {
     maximumFractionDigits: 0,
   }).format(monto);
 }
+
+export function buildPageQueryHref(
+  params: Record<string, string | number | undefined>,
+): string {
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "" && value !== "todos") {
+      sp.set(key, String(value));
+    }
+  }
+  return `?${sp.toString()}`;
+}

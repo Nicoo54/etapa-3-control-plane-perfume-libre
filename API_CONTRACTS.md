@@ -2,6 +2,12 @@
 
 Este documento define los endpoints que el **Control Plane** necesita consumir de cada una de las aplicaciones individuales (Buyer, Seller, Shipping, Feedback) para funcionar correctamente.
 
+> [!IMPORTANT]
+> **Convención unificada de contratos:**
+> - Todas las respuestas JSON exitosas deben retornar un **objeto JSON plano** (`{ ... }`), nunca un array envolvente de un elemento (`[ { ... } ]`).
+> - Las variables `*_API_URL` representan el origen base del servicio (sin `/api` ni barra final); todas las rutas se resuelven como `${BASE_URL}/api/...`.
+> - Los parámetros de filtro opcionales (`q`, `estado`, `motivo`, `estadoPago`, `estadoEnvio`) se omiten de la query string cuando no hay filtro activo.
+
 ---
 
 ## 1. Buyer App
@@ -50,12 +56,10 @@ _Ninguno._
 **Escenario 1: El usuario es un vendedor (200 OK):**
 
 ```json
-[
-  {
-    "comprasTotales": 15,
-    "direcciones": 3
-  }
-]
+{
+  "comprasTotales": 15,
+  "direcciones": 3
+}
 ```
 
 **Escenario 2: El usuario no es un comprador (404 Not Found)**
@@ -86,24 +90,22 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "ordenes": [
-      {
-        "id": "ord_1001",
-        "compradorId": "user_2X9aB1",
-        "vendedorId": "user_3Y8cC2",
-        "fecha": "2026-06-25T13:22:15.123Z",
-        "total": 125000,
-        "estadoPago": "Pagado",
-        "estadoEnvio": "En Tránsito"
-      }
-    ],
-    "totalCount": 150,
-    "totalPages": 15,
-    "currentPage": 1
-  }
-]
+{
+  "ordenes": [
+    {
+      "id": "ord_1001",
+      "compradorId": "user_2X9aB1",
+      "vendedorId": "user_3Y8cC2",
+      "fecha": "2026-06-25T13:22:15.123Z",
+      "total": 125000,
+      "estadoPago": "Pagado",
+      "estadoEnvio": "En Tránsito"
+    }
+  ],
+  "totalCount": 150,
+  "totalPages": 15,
+  "currentPage": 1
+}
 ```
 
 **Escenario 2: El usuario no es un comprador (404 Not Found)**
@@ -130,39 +132,37 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "id": "Ord_3AM3FA",
-    "compradorId": "user_2X9aB1",
-    "vendedorId": "user_3Y8cC2",
-    "fecha": "2026-06-25T13:23:14.205Z",
-    "total": 125000,
-    "estadoPago": "Pagado",
-    "estadoEnvio": "Entregado",
-    "items": [
-      {
-        "productoId": "prod_1",
-        "nombre": "Dior Sauvage 100ml",
-        "cantidad": 1,
-        "precio": 120000,
-        "imagenUrl": "/images/dior-sauvage.jpg"
-      },
-      {
-        "productoId": "prod_2",
-        "nombre": "Paco Rabanne invictus 100ml",
-        "cantidad": 1,
-        "precio": 240000,
-        "imagenUrl": "/images/paco-rabanne-invictus.jpg"
-      }
-    ],
-    "envioInfo": {
-      "trackingId": "TRK_3FAN2AF",
-      "operador": "Andreani",
-      "direccion": "Av. Alem 1253, Bahía Blanca",
-      "demoraDias": 4
+{
+  "id": "Ord_3AM3FA",
+  "compradorId": "user_2X9aB1",
+  "vendedorId": "user_3Y8cC2",
+  "fecha": "2026-06-25T13:23:14.205Z",
+  "total": 125000,
+  "estadoPago": "Pagado",
+  "estadoEnvio": "Entregado",
+  "items": [
+    {
+      "productoId": "prod_1",
+      "nombre": "Dior Sauvage 100ml",
+      "cantidad": 1,
+      "precio": 120000,
+      "imagenUrl": "/images/dior-sauvage.jpg"
+    },
+    {
+      "productoId": "prod_2",
+      "nombre": "Paco Rabanne invictus 100ml",
+      "cantidad": 1,
+      "precio": 240000,
+      "imagenUrl": "/images/paco-rabanne-invictus.jpg"
     }
+  ],
+  "envioInfo": {
+    "trackingId": "TRK_3FAN2AF",
+    "operador": "Andreani",
+    "direccion": "Av. Alem 1253, Bahía Blanca",
+    "demoraDias": 4
   }
-]
+}
 ```
 
 **Escenario 2: Si la orden no existe (404 Not Found)**
@@ -186,12 +186,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "status": "success",
-    "mensaje": "La orden ord_1002 ha sido cancelada exitosamente"
-  }
-]
+{
+  "status": "success",
+  "mensaje": "La orden ord_1002 ha sido cancelada exitosamente"
+}
 ```
 
 **Escenario 2: Si la orden no existe (404 Not Found)**
@@ -215,12 +213,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "status": "success",
-    "mensaje": "La orden ord_1002 ha sido reactivada"
-  }
-]
+{
+  "status": "success",
+  "mensaje": "La orden ord_1002 ha sido reactivada"
+}
 ```
 
 **Escenario 2: Si la orden no existe (404 Not Found)**
@@ -248,12 +244,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "status": "success",
-    "mensaje": "Orden reembolsada correctamente"
-  }
-]
+{
+  "status": "success",
+  "mensaje": "Orden reembolsada correctamente"
+}
 ```
 
 **Escenario 2: Si la orden ya estaba reembolsada o no puede ser procesada (400 Bad Request)**
@@ -281,12 +275,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "vendedoresTotales": 15,
-    "productosActivos": 342
-  }
-]
+{
+  "vendedoresTotales": 15,
+  "productosActivos": 342
+}
 ```
 
 ### 2.2 Obtener estadísticas de un Vendedor
@@ -308,12 +300,10 @@ _Ninguno._
 **Escenario 1: El usuario es un vendedor (200 OK):**
 
 ```json
-[
-  {
-    "productosActivos": 45,
-    "ventasTotales": 128
-  }
-]
+{
+  "productosActivos": 45,
+  "ventasTotales": 128
+}
 ```
 
 **Escenario 2: El usuario no es un vendedor (404 Not Found)**
@@ -421,12 +411,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "status": "success",
-    "mensaje": "prod_412 se actualizó a activo"
-  }
-]
+{
+  "status": "success",
+  "mensaje": "prod_412 se actualizó a activo"
+}
 ```
 
 **Escenario 2: Si se envía un estado inválido (400 Bad Request)**
@@ -455,12 +443,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "status": "success",
-    "mensaje": "prod_412 borrado exitosamente"
-  }
-]
+{
+  "status": "success",
+  "mensaje": "prod_412 borrado exitosamente"
+}
 ```
 
 **Escenario 2: Si el producto no existe (404 Not Found)**
@@ -486,12 +472,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "enviosActivos": 89,
-    "entregadosHoy": 14
-  }
-]
+{
+  "enviosActivos": 89,
+  "entregadosHoy": 14
+}
 ```
 
 ## 4. Feedback App
@@ -512,12 +496,10 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "calificacionGlobal": 4.6,
-    "reportesPendientes": 3
-  }
-]
+{
+  "calificacionGlobal": 4.6,
+  "reportesPendientes": 3
+}
 ```
 
 ### 4.2 Obtener estadísticas de un vendedor
@@ -535,12 +517,10 @@ _Ninguno._
 **Escenario 1: El usuario es un vendedor (200 OK):**
 
 ```json
-[
-  {
-    "calificacion": 4.8,
-    "reportesRecibidos": 5
-  }
-]
+{
+  "calificacion": 4.8,
+  "reportesRecibidos": 5
+}
 ```
 
 **Escenario 2: El usuario no es un vendedor (404 Not Found)**
@@ -609,20 +589,18 @@ _Ninguno._
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "idReporte": "rep_101",
-    "idResena": "res_abc",
-    "motivo": "INAPROPIADO",
-    "resenaComentario": "El vendedor me insultó por chat privado antes de enviar esto.",
-    "calificacion": 1,
-    "usuarioReportadoId": "user_3Y8cC2",
-    "usuarioReportadoNombre": "Aromas VIP",
-    "compradorReportanteId": "user_2X9aB1",
-    "fechaReporte": "2026-06-24T10:00:00Z",
-    "estado": "pendiente"
-  }
-]
+{
+  "idReporte": "rep_101",
+  "idResena": "res_abc",
+  "motivo": "INAPROPIADO",
+  "resenaComentario": "El vendedor me insultó por chat privado antes de enviar esto.",
+  "calificacion": 1,
+  "usuarioReportadoId": "user_3Y8cC2",
+  "usuarioReportadoNombre": "Aromas VIP",
+  "compradorReportanteId": "user_2X9aB1",
+  "fechaReporte": "2026-06-24T10:00:00Z",
+  "estado": "pendiente"
+}
 ```
 
 ### 4.5 Ejecutar Decisión de Moderación
@@ -657,12 +635,10 @@ _Ejemplo de JSON enviado (`application/json`):_
 **Ejemplo de respuesta Exitosa (200 OK):**
 
 ```json
-[
-  {
-    "status": "success",
-    "mensaje": "El reporte rep_101 ha sido procesado exitosamente"
-  }
-]
+{
+  "status": "success",
+  "mensaje": "El reporte rep_101 ha sido procesado exitosamente"
+}
 ```
 
 **Escenario 2: Si el reporte no existe (404 Not Found)**
@@ -689,13 +665,11 @@ _Ninguno._
 **Escenario 1: El usuario es un comprador (200 OK):**
 
 ```json
-[
-  {
-    "calificacionesEnviadas": 20,
-    "reportesEnviados": 5,
-    "calificacionPromedioDada": 4.8
-  }
-]
+{
+  "calificacionesEnviadas": 20,
+  "reportesEnviados": 5,
+  "calificacionPromedioDada": 4.8
+}
 ```
 
 **Escenario 2: El usuario no es un comprador (404 Not Found)**

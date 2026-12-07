@@ -1,8 +1,23 @@
 import "server-only";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
+import {
+  type ActionResult,
+  apiObjectSchema,
+  fetchAdminJson,
+  fetchAdminJsonOrNull,
+} from "@/lib/api/http";
+import {
+  decisionModeracionSchema,
+  idSchema,
+  limitSchema,
+  motivoReporteFiltroSchema,
+  pageSchema,
+  searchQuerySchema,
+} from "@/lib/validation/schemas";
 
 export interface Reporte {
   idReporte: string;
@@ -30,6 +45,42 @@ export interface RespuestaReportes {
   totalPages: number;
   currentPage: number;
 }
+
+const reporteSchema = z.object({
+  idReporte: z.string(),
+  idResena: z.string(),
+  motivo: z.enum([
+    "INAPROPIADO",
+    "FALSO_NO_APLICA",
+    "SPAM",
+    "LENGUAJE_OFENSIVO",
+  ]),
+  resenaComentario: z.string(),
+  calificacion: z.number(),
+  usuarioReportadoId: z.string(),
+  usuarioReportadoNombre: z.string().optional(),
+  compradorReportanteId: z.string(),
+  fechaReporte: z.string(),
+  estado: z.enum(["pendiente", "resuelto"]).optional().default("pendiente"),
+});
+
+const respuestaReportesSchema = apiObjectSchema(
+  z.object({
+    reportes: z.array(reporteSchema),
+    totalCount: z.number(),
+    totalPages: z.number(),
+    currentPage: z.number(),
+  }),
+);
+
+const reporteDetalleSchema = apiObjectSchema(reporteSchema);
+
+const moderacionMutationSchema = apiObjectSchema(
+  z.object({
+    status: z.string().optional(),
+    mensaje: z.string().optional(),
+  }),
+);
 
 const mockReportes: Reporte[] = [
   {
@@ -86,29 +137,26 @@ const mockReportes: Reporte[] = [
 ];
 
 export async function obtenerReportesPendientes(
-  params: { page?: number; limit?: number; q?: string; motivo?: string } = {},
+  params: FiltrosReportesParams = {},
 ): Promise<RespuestaReportes> {
   await requireAdmin();
-  const { page = 1, limit = 8, q = "", motivo = "todos" } = params;
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (usarApiReal) {
-    try {
-      const res = await fetch(
-        `${process.env.FEEDBACK_API_URL}/api/admin/reportes?page=${page}&limit=${limit}&q=${q}&motivo=${motivo}&estado=pendiente`,
-        {
-          headers: {
-            "x-api-key": process.env.FEEDBACK_API_KEY || "",
-          },
-          cache: "no-store",
-        },
-      );
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch (error) {
-      console.warn("Fallo API real de Moderación, usando mocks:", error);
-    }
+  const page = pageSchema.parse(params.page);
+  const limit = limitSchema.parse(params.limit);
+  const q = searchQuerySchema.parse(params.q);
+  const motivo = motivoReporteFiltroSchema.parse(params.motivo);
+
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
+    return fetchAdminJson("feedback", "/api/admin/reportes", {
+      query: {
+        page,
+        limit,
+        q: q || undefined,
+        motivo: motivo !== "todos" ? motivo : undefined,
+      },
+      schema: respuestaReportesSchema,
+    });
   }
 
   await new Promise((resolve) => setTimeout(resolve, 300));
@@ -141,62 +189,65 @@ export async function obtenerDetalleReporte(
   id: string,
 ): Promise<Reporte | null> {
   await requireAdmin();
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (usarApiReal) {
-    try {
-      const res = await fetch(
-        `${process.env.FEEDBACK_API_URL}/api/admin/reportes/${id}`,
-        {
-          headers: {
-            "x-api-key": process.env.FEEDBACK_API_KEY || "",
-          },
-          cache: "no-store",
-        },
-      );
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch (error) {
-      console.warn("Fallo API real de detalle reporte, usando mock:", error);
-    }
+  const parsedId = idSchema.safeParse(id);
+  if (!parsedId.success) return null;
+
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
+    return fetchAdminJsonOrNull(
+      "feedback",
+      `/api/admin/reportes/${encodeURIComponent(parsedId.data)}`,
+      { schema: reporteDetalleSchema },
+    );
   }
 
   await new Promise((resolve) => setTimeout(resolve, 300));
-  return mockReportes.find((r) => r.idReporte === id) || null;
+  return mockReportes.find((r) => r.idReporte === parsedId.data) || null;
 }
 
 export async function ejecutarModeracion(
   idReporte: string,
   decision: "RECHAZAR" | "OCULTAR" | "ELIMINAR",
-) {
+): Promise<ActionResult> {
   await requireAdmin();
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (usarApiReal) {
+  const parsedId = idSchema.safeParse(idReporte);
+  const parsedDecision = decisionModeracionSchema.safeParse(decision);
+  if (!parsedId.success || !parsedDecision.success) {
+    return { ok: false, error: "Parámetros de moderación inválidos." };
+  }
+
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
     try {
-      await fetch(
-        `${process.env.FEEDBACK_API_URL}/api/admin/reportes/${idReporte}`,
+      await fetchAdminJson(
+        "feedback",
+        `/api/admin/reportes/${encodeURIComponent(parsedId.data)}`,
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": process.env.FEEDBACK_API_KEY || "",
-          },
-          body: JSON.stringify({ decision }),
+          body: { decision: parsedDecision.data },
+          schema: moderacionMutationSchema,
         },
       );
     } catch (error) {
-      console.error("Error al enviar decisión de moderación:", error);
+      const message =
+        error instanceof Error
+          ? error.message
+          : "No se pudo aplicar la decisión de moderación.";
+      return { ok: false, error: message };
     }
   } else {
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const repIndex = mockReportes.findIndex((r) => r.idReporte === idReporte);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const repIndex = mockReportes.findIndex(
+      (r) => r.idReporte === parsedId.data,
+    );
     if (repIndex > -1) {
       mockReportes[repIndex].estado = "resuelto";
     }
   }
 
   revalidatePath("/moderacion");
-  redirect("/moderacion");
+  revalidatePath(`/moderacion/${parsedId.data}`);
+  return { ok: true };
 }

@@ -2,7 +2,15 @@ import "server-only";
 
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
+import {
+  type ActionResult,
+  apiObjectSchema,
+  fetchAdminJsonOrNull,
+} from "@/lib/api/http";
+import { idSchema, rolCambioSchema } from "@/lib/validation/schemas";
 
 interface ClerkUserMetadata {
   rol?: string;
@@ -38,20 +46,6 @@ export interface UsuarioResumen {
 
 export type RolUsuario = "Comprador" | "Vendedor" | "Admin" | "Soporte";
 
-export interface UsuarioDetalle extends UsuarioResumen {
-  buyerInfo?: {
-    comprasTotales: number;
-    gastadoTotal: number;
-    direcciones: number;
-  };
-  sellerInfo?: {
-    productosActivos: number;
-    ventasTotales: number;
-    ingresos: number;
-  };
-  feedbackInfo?: { calificacion: number; reportesRecibidos: number };
-}
-
 export interface DetalleUsuarioComplete {
   id: string;
   nombre: string;
@@ -74,49 +68,79 @@ export interface DetalleUsuarioComplete {
   };
 }
 
+const buyerStatsSchema = apiObjectSchema(
+  z.object({
+    comprasTotales: z.number(),
+    direcciones: z.number(),
+  }),
+);
+
+const buyerFeedbackSchema = apiObjectSchema(
+  z.object({
+    calificacionesEnviadas: z.number(),
+    reportesEnviados: z.number(),
+    calificacionPromedioDada: z.number(),
+  }),
+);
+
+const sellerStatsSchema = apiObjectSchema(
+  z.object({
+    productosActivos: z.number(),
+    ventasTotales: z.number(),
+  }),
+);
+
+const sellerFeedbackSchema = apiObjectSchema(
+  z.object({
+    calificacion: z.number(),
+    reportesRecibidos: z.number(),
+  }),
+);
+
+function isClerkNotFoundError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    (error as { status?: number }).status === 404
+  );
+}
+
 export async function obtenerUsuarios(): Promise<UsuarioResumen[]> {
   await requireAdmin();
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (usarApiReal) {
-    try {
-      const client = await clerkClient();
-      const response = await client.users.getUserList();
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
+    const client = await clerkClient();
+    const response = await client.users.getUserList();
 
-      const usuariosMapeados: UsuarioResumen[] = response.data.map((user) => {
-        const emailPrincipal =
-          user.emailAddresses[0]?.emailAddress || "Sin email";
+    return response.data.map((user) => {
+      const emailPrincipal =
+        user.emailAddresses[0]?.emailAddress || "Sin email";
 
-        const nombreCompleto =
-          `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
-          "Usuario Sin Nombre";
+      const nombreCompleto =
+        `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+        "Usuario Sin Nombre";
 
-        const estado = user.banned ? "Bloqueado" : "Activo";
+      const estado = user.banned ? "Bloqueado" : "Activo";
+      const rol = mapearRolDesdeMetadata(user.publicMetadata);
 
-        const rol = mapearRolDesdeMetadata(user.publicMetadata);
-
-        return {
-          id: user.id,
-          nombre: nombreCompleto,
-          email: emailPrincipal,
-          rol: rol,
-          estado: estado,
-          fechaRegistro: new Date(user.createdAt).toISOString(),
-        };
-      });
-
-      return usuariosMapeados;
-    } catch (error) {
-      console.error("Fallo al traer usuarios de Clerk, usando mocks:", error);
-      return obtenerUsuariosMock();
-    }
+      return {
+        id: user.id,
+        nombre: nombreCompleto,
+        email: emailPrincipal,
+        rol,
+        estado,
+        fechaRegistro: new Date(user.createdAt).toISOString(),
+      };
+    });
   }
 
   return obtenerUsuariosMock();
 }
 
 async function obtenerUsuariosMock(): Promise<UsuarioResumen[]> {
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  await new Promise((resolve) => setTimeout(resolve, 400));
   return [
     {
       id: "user_2X9aB1",
@@ -157,26 +181,31 @@ export async function obtenerDetalleUsuario(
   id: string,
 ): Promise<DetalleUsuarioComplete | null> {
   await requireAdmin();
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (usarApiReal) {
-    try {
-      return await obtenerDetalleUsuarioReal(id);
-    } catch (error) {
-      console.error(
-        `Fallo al traer usuario ${id} de Clerk, usando mock:`,
-        error,
-      );
-      return obtenerDetalleUsuarioMock(id);
-    }
+  const parsedId = idSchema.safeParse(id);
+  if (!parsedId.success) return null;
+
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
+    return obtenerDetalleUsuarioReal(parsedId.data);
   }
 
-  return obtenerDetalleUsuarioMock(id);
+  return obtenerDetalleUsuarioMock(parsedId.data);
 }
 
-async function obtenerDetalleUsuarioReal(id: string) {
+async function obtenerDetalleUsuarioReal(
+  id: string,
+): Promise<DetalleUsuarioComplete | null> {
   const client = await clerkClient();
-  const user = await client.users.getUser(id);
+  let user;
+  try {
+    user = await client.users.getUser(id);
+  } catch (error) {
+    if (isClerkNotFoundError(error)) {
+      return null;
+    }
+    throw error;
+  }
 
   const emailPrincipal = user.emailAddresses[0]?.emailAddress || "Sin email";
   const nombreCompleto =
@@ -185,39 +214,48 @@ async function obtenerDetalleUsuarioReal(id: string) {
   const estado = user.banned ? "Bloqueado" : "Activo";
   const rol = mapearRolDesdeMetadata(user.publicMetadata);
 
-  let buyerData, sellerData;
+  const encodedId = encodeURIComponent(id);
 
-  if (rol === "Comprador") {
-    const [res, resMetricas] = await Promise.all([
-      fetch(`${process.env.BUYER_API_URL}/api/admin/usuarios/${id}`, {
-        cache: "no-store",
+  const [buyerStats, buyerFeedback, sellerStats, sellerFeedback] =
+    await Promise.all([
+      fetchAdminJsonOrNull("buyer", `/api/admin/usuarios/${encodedId}`, {
+        schema: buyerStatsSchema,
       }),
-      fetch(
-        `${process.env.FEEDBACK_API_URL}/api/admin/compradores/${id}/metricas`,
-        { cache: "no-store" },
+      fetchAdminJsonOrNull(
+        "feedback",
+        `/api/admin/compradores/${encodedId}/metricas`,
+        { schema: buyerFeedbackSchema },
+      ),
+      fetchAdminJsonOrNull("seller", `/api/admin/vendedores/${encodedId}`, {
+        schema: sellerStatsSchema,
+      }),
+      fetchAdminJsonOrNull(
+        "feedback",
+        `/api/admin/vendedores/${encodedId}/metricas`,
+        { schema: sellerFeedbackSchema },
       ),
     ]);
-    if (res.ok && resMetricas.ok) {
-      buyerData = (await res.json())[0];
-      const metricas = (await resMetricas.json())[0];
-      buyerData = { ...buyerData, ...metricas };
-    }
-  } else if (rol === "Vendedor") {
-    const [res, resMetricas] = await Promise.all([
-      fetch(`${process.env.SELLER_API_URL}/api/admin/vendedores/${id}`, {
-        cache: "no-store",
-      }),
-      fetch(
-        `${process.env.FEEDBACK_API_URL}/api/admin/vendedores/${id}/metricas`,
-        { cache: "no-store" },
-      ),
-    ]);
-    if (res.ok && resMetricas.ok) {
-      sellerData = (await res.json())[0];
-      const metricas = (await resMetricas.json())[0];
-      sellerData = { ...sellerData, ...metricas };
-    }
-  }
+
+  const buyerInfo =
+    buyerStats || buyerFeedback
+      ? {
+          comprasTotales: buyerStats?.comprasTotales ?? 0,
+          direcciones: buyerStats?.direcciones ?? 0,
+          calificacionesEnviadas: buyerFeedback?.calificacionesEnviadas ?? 0,
+          reportesEnviados: buyerFeedback?.reportesEnviados ?? 0,
+          calificacionPromedio: buyerFeedback?.calificacionPromedioDada ?? 0,
+        }
+      : undefined;
+
+  const sellerInfo =
+    sellerStats || sellerFeedback
+      ? {
+          productosActivos: sellerStats?.productosActivos ?? 0,
+          ventasTotales: sellerStats?.ventasTotales ?? 0,
+          calificacion: sellerFeedback?.calificacion ?? 0,
+          reportesRecibidos: sellerFeedback?.reportesRecibidos ?? 0,
+        }
+      : undefined;
 
   return {
     id: user.id,
@@ -226,8 +264,8 @@ async function obtenerDetalleUsuarioReal(id: string) {
     rol,
     estado,
     fechaRegistro: new Date(user.createdAt).toISOString(),
-    buyerInfo: rol === "Comprador" ? buyerData : null,
-    sellerInfo: rol === "Vendedor" ? sellerData : null,
+    buyerInfo,
+    sellerInfo,
   };
 }
 
@@ -275,67 +313,73 @@ async function obtenerDetalleUsuarioMock(
 export async function cambiarRolUsuario(
   userId: string,
   nuevoRol: "ADMIN" | "USER",
-) {
+): Promise<ActionResult> {
   await requireAdmin();
 
-  if (nuevoRol !== "ADMIN" && nuevoRol !== "USER") {
-    return { success: false, error: "Rol inválido" };
+  const parsedId = idSchema.safeParse(userId);
+  const parsedRol = rolCambioSchema.safeParse(nuevoRol);
+  if (!parsedId.success || !parsedRol.success) {
+    return { ok: false, error: "Parámetros de rol inválidos." };
   }
 
-  const usarApiReal = process.env.USE_REAL_API === "true";
-
-  if (!usarApiReal) {
-    console.log(`[MOCK] Rol cambiado a ${nuevoRol} para el usuario ${userId}`);
-    await new Promise((resolve) => setTimeout(resolve, 800));
+  if (!isRealApiEnabled()) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
     revalidatePath("/usuarios");
-    return { success: true };
+    revalidatePath(`/usuarios/${parsedId.data}`);
+    return { ok: true };
   }
 
+  validateRealApiEnv();
   try {
     const client = await clerkClient();
-    await client.users.updateUserMetadata(userId, {
+    await client.users.updateUserMetadata(parsedId.data, {
       publicMetadata: {
-        rol: nuevoRol,
+        rol: parsedRol.data,
       },
     });
 
     revalidatePath("/usuarios");
-    revalidatePath(`/usuarios/${userId}`);
-    return { success: true };
+    revalidatePath(`/usuarios/${parsedId.data}`);
+    return { ok: true };
   } catch (error) {
     console.error("Error al cambiar rol:", error);
-    return { success: false, error: "No se pudo actualizar el rol" };
+    return { ok: false, error: "No se pudo actualizar el rol del usuario." };
   }
 }
 
 export async function toggleEstadoUsuario(
   userId: string,
   estadoActual: string,
-) {
+): Promise<ActionResult> {
   await requireAdmin();
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (!usarApiReal) {
-    console.log(`[MOCK] Estado cambiado para el usuario ${userId}`);
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    revalidatePath("/usuarios");
-    return { success: true };
+  const parsedId = idSchema.safeParse(userId);
+  if (!parsedId.success) {
+    return { ok: false, error: "Identificador de usuario inválido." };
   }
 
+  if (!isRealApiEnabled()) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    revalidatePath("/usuarios");
+    revalidatePath(`/usuarios/${parsedId.data}`);
+    return { ok: true };
+  }
+
+  validateRealApiEnv();
   try {
     const client = await clerkClient();
 
     if (estadoActual === "Activo") {
-      await client.users.banUser(userId);
+      await client.users.banUser(parsedId.data);
     } else {
-      await client.users.unbanUser(userId);
+      await client.users.unbanUser(parsedId.data);
     }
 
     revalidatePath("/usuarios");
-    revalidatePath(`/usuarios/${userId}`);
-    return { success: true };
+    revalidatePath(`/usuarios/${parsedId.data}`);
+    return { ok: true };
   } catch (error) {
     console.error("Error al cambiar estado:", error);
-    return { success: false, error: "No se pudo actualizar el estado" };
+    return { ok: false, error: "No se pudo actualizar el estado del usuario." };
   }
 }

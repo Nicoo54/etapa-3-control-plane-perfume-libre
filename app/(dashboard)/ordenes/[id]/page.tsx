@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 import { formatearDinero } from "@/lib/utils";
 import { OrdenAcciones } from "@/components/ordenes/OrdenAcciones";
+import { idSchema } from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export default async function DetalleOrdenPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) notFound();
   const orden = await obtenerDetalleOrden(id);
 
   if (!orden) notFound();

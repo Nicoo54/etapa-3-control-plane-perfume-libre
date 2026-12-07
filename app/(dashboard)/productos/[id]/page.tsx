@@ -18,6 +18,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatearDinero } from "@/lib/utils";
 import { ProductoAcciones } from "@/components/productos/ProductoAcciones";
+import { idSchema } from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export default async function DetalleProductoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) notFound();
   const prod = await obtenerDetalleProducto(id);
 
   if (!prod) notFound();

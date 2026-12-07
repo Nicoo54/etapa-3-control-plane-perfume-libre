@@ -1,8 +1,36 @@
 import "server-only";
+import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
+import {
+  apiObjectSchema,
+  fetchAdminJson,
+  pingServiceHealth,
+} from "@/lib/api/http";
 import type { MetricasDashboard, ServicioStatus } from "@/lib/types/dashboard";
 
 export type { MetricasDashboard, ServicioStatus };
+
+const buyerMetricasSchema = apiObjectSchema(
+  z.object({
+    usuariosActivos: z.number(),
+    ordenesHoy: z.number(),
+  }),
+);
+
+const sellerMetricasSchema = apiObjectSchema(
+  z.object({
+    vendedoresTotales: z.number().optional(),
+    productosActivos: z.number(),
+  }),
+);
+
+const feedbackMetricasSchema = apiObjectSchema(
+  z.object({
+    calificacionGlobal: z.number().optional(),
+    reportesPendientes: z.number(),
+  }),
+);
 
 /*
     Función para obtener el estado de los servicios.
@@ -12,132 +40,67 @@ export type { MetricasDashboard, ServicioStatus };
 */
 export async function obtenerEstadoServicios(): Promise<ServicioStatus[]> {
   await requireAdmin();
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (usarApiReal) {
-    const endpoints = [
-      { nombre: "Buyer App", url: `${process.env.BUYER_API_URL}/health` },
-      { nombre: "Seller App", url: `${process.env.SELLER_API_URL}/health` },
-      { nombre: "Shipping API", url: `${process.env.SHIPPING_API_URL}/health` },
-      {
-        nombre: "Payments Service",
-        url: `${process.env.PAYMENTS_API_URL}/health`,
-      },
-      { nombre: "Feedback App", url: `${process.env.FEEDBACK_API_URL}/health` },
-    ];
-
-    const validaciones = endpoints.map(async (servicio) => {
-      const start = performance.now();
-      try {
-        const res = await fetch(servicio.url, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(5000),
-        });
-
-        const end = performance.now();
-        const pingMs = Math.round(end - start);
-
-        let estado: "operativo" | "degradado" | "caido" = "operativo";
-
-        if (!res.ok) {
-          estado = "caido";
-        } else if (pingMs > 3000) {
-          estado = "degradado";
-        }
-
-        return {
-          nombre: servicio.nombre,
-          estado,
-          ping: `${pingMs}ms`,
-        };
-      } catch {
-        return {
-          nombre: servicio.nombre,
-          estado: "caido" as const,
-          ping: "Timeout",
-        };
-      }
-    });
-
-    return await Promise.all(validaciones);
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
+    return Promise.all([
+      pingServiceHealth("buyer", "Buyer App"),
+      pingServiceHealth("seller", "Seller App"),
+      pingServiceHealth("shipping", "Shipping API"),
+      pingServiceHealth("feedback", "Feedback App"),
+    ]);
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 800));
+  await new Promise((resolve) => setTimeout(resolve, 400));
 
   return [
     {
       nombre: "Buyer App",
       estado: "operativo",
-      ping: `${Math.floor(Math.random() * 50) + 20}ms`,
+      ping: "32ms",
     },
     {
       nombre: "Seller App",
       estado: "operativo",
-      ping: `${Math.floor(Math.random() * 60) + 30}ms`,
+      ping: "45ms",
     },
     {
       nombre: "Shipping API",
-      estado: Math.random() > 0.85 ? "degradado" : "operativo",
-      ping: `${Math.floor(Math.random() * 200) + 100}ms`,
-    },
-    {
-      nombre: "Payments Service",
       estado: "operativo",
-      ping: `${Math.floor(Math.random() * 40) + 15}ms`,
+      ping: "120ms",
     },
     {
       nombre: "Feedback App",
       estado: "operativo",
-      ping: `${Math.floor(Math.random() * 45) + 25}ms`,
+      ping: "38ms",
     },
   ];
 }
 
 export async function obtenerMetricasGlobales(): Promise<MetricasDashboard> {
   await requireAdmin();
-  const usarApiReal = process.env.USE_REAL_API === "true";
 
-  if (usarApiReal) {
-    try {
-      const [resBuyer, resSeller, resFeedback] = await Promise.all([
-        fetch(`${process.env.BUYER_API_URL}/api/admin/metricas`, {
-          headers: {
-            "x-api-key": process.env.BUYER_API_KEY || "",
-          },
-        }),
-        fetch(`${process.env.SELLER_API_URL}/api/admin/metricas`, {
-          headers: {
-            "x-api-key": process.env.SELLER_API_KEY || "",
-          },
-          cache: "no-store",
-        }),
-        fetch(`${process.env.FEEDBACK_API_URL}/api/admin/metricas`, {
-          headers: {
-            "x-api-key": process.env.FEEDBACK_API_KEY || "",
-          },
-          cache: "no-store",
-        }),
-      ]);
+  if (isRealApiEnabled()) {
+    validateRealApiEnv();
 
-      const dataBuyer = resBuyer.ok ? await resBuyer.json() : {};
-      const dataSeller = resSeller.ok ? await resSeller.json() : {};
-      const dataFeedback = resFeedback.ok ? await resFeedback.json() : {};
+    const [dataBuyer, dataSeller, dataFeedback] = await Promise.all([
+      fetchAdminJson("buyer", "/api/admin/metricas", {
+        schema: buyerMetricasSchema,
+      }),
+      fetchAdminJson("seller", "/api/admin/metricas", {
+        schema: sellerMetricasSchema,
+      }),
+      fetchAdminJson("feedback", "/api/admin/metricas", {
+        schema: feedbackMetricasSchema,
+      }),
+    ]);
 
-      const reportesPendientesNum = dataFeedback.reportesPendientes || 0;
-
-      return {
-        usuariosActivos: (dataBuyer.usuariosActivos || 0).toLocaleString(
-          "es-AR",
-        ),
-        ordenesHoy: (dataBuyer.ordenesHoy || 0).toString(),
-        productosCatalogo: (dataSeller.productosActivos || 0).toLocaleString(
-          "es-AR",
-        ),
-        reportesPendientes: reportesPendientesNum.toString(),
-      };
-    } catch (error) {
-      console.error("Fallo al obtener métricas reales, usando fallback", error);
-    }
+    return {
+      usuariosActivos: dataBuyer.usuariosActivos.toLocaleString("es-AR"),
+      ordenesHoy: dataBuyer.ordenesHoy.toString(),
+      productosCatalogo: dataSeller.productosActivos.toLocaleString("es-AR"),
+      reportesPendientes: dataFeedback.reportesPendientes.toString(),
+    };
   }
 
   await new Promise((resolve) => setTimeout(resolve, 300));
