@@ -4,13 +4,20 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { registrarAuditLog } from "@/lib/audit/logger";
 import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
 import {
   type ActionResult,
   apiObjectSchema,
   fetchAdminJsonOrNull,
 } from "@/lib/api/http";
-import { idSchema, rolCambioSchema } from "@/lib/validation/schemas";
+import {
+  idSchema,
+  limitSchema,
+  pageSchema,
+  rolCambioSchema,
+  searchQuerySchema,
+} from "@/lib/validation/schemas";
 
 interface ClerkUserMetadata {
   rol?: string;
@@ -45,6 +52,19 @@ export interface UsuarioResumen {
 }
 
 export type RolUsuario = "Comprador" | "Vendedor" | "Admin" | "Soporte";
+
+export interface FiltrosUsuariosParams {
+  page?: number;
+  limit?: number;
+  q?: string;
+}
+
+export interface RespuestaUsuariosPaginados {
+  usuarios: UsuarioResumen[];
+  totalCount: number;
+  totalPages: number;
+  currentPage: number;
+}
 
 export interface DetalleUsuarioComplete {
   id: string;
@@ -106,13 +126,24 @@ function isClerkNotFoundError(error: unknown): boolean {
   );
 }
 
-export async function obtenerUsuarios(): Promise<UsuarioResumen[]> {
+export async function obtenerUsuarios(
+  params: FiltrosUsuariosParams = {},
+): Promise<RespuestaUsuariosPaginados> {
   await requireAdmin();
 
-  const client = await clerkClient();
-  const response = await client.users.getUserList({ limit: 100 });
+  const page = pageSchema.parse(params.page);
+  const limit = limitSchema.parse(params.limit);
+  const q = searchQuerySchema.parse(params.q);
+  const offset = (page - 1) * limit;
 
-  return response.data.map((user) => {
+  const client = await clerkClient();
+  const response = await client.users.getUserList({
+    limit,
+    offset,
+    query: q || undefined,
+  });
+
+  const usuarios: UsuarioResumen[] = response.data.map((user) => {
     const emailPrincipal =
       user.emailAddresses[0]?.emailAddress || "Sin email";
 
@@ -120,7 +151,7 @@ export async function obtenerUsuarios(): Promise<UsuarioResumen[]> {
       `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
       "Usuario Sin Nombre";
 
-    const estado = user.banned ? "Bloqueado" : "Activo";
+    const estado: "Activo" | "Bloqueado" = user.banned ? "Bloqueado" : "Activo";
     const rol = mapearRolDesdeMetadata(user.publicMetadata);
 
     return {
@@ -132,6 +163,16 @@ export async function obtenerUsuarios(): Promise<UsuarioResumen[]> {
       fechaRegistro: new Date(user.createdAt).toISOString(),
     };
   });
+
+  const totalCount = response.totalCount;
+  const totalPages = Math.ceil(totalCount / limit) || 1;
+
+  return {
+    usuarios,
+    totalCount,
+    totalPages,
+    currentPage: page,
+  };
 }
 
 export async function obtenerDetalleUsuario(
@@ -247,7 +288,7 @@ export async function cambiarRolUsuario(
   userId: string,
   nuevoRol: "ADMIN" | "USER",
 ): Promise<ActionResult> {
-  await requireAdmin();
+  const { userId: actorUserId } = await requireAdmin();
 
   const parsedId = idSchema.safeParse(userId);
   const parsedRol = rolCambioSchema.safeParse(nuevoRol);
@@ -263,11 +304,33 @@ export async function cambiarRolUsuario(
       },
     });
 
+    await registrarAuditLog({
+      actorUserId,
+      action: "USER_ROLE_UPDATE",
+      targetType: "USER",
+      targetId: parsedId.data,
+      status: "SUCCESS",
+      metadata: { nuevoRol: parsedRol.data },
+    });
+
     revalidatePath("/usuarios");
     revalidatePath(`/usuarios/${parsedId.data}`);
+    revalidatePath("/auditoria");
     return { ok: true };
   } catch (error) {
     console.error("Error al cambiar rol:", error);
+    await registrarAuditLog({
+      actorUserId,
+      action: "USER_ROLE_UPDATE",
+      targetType: "USER",
+      targetId: parsedId.data,
+      status: "FAILED",
+      errorMsg:
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar el rol del usuario.",
+      metadata: { nuevoRol: parsedRol.data },
+    });
     return { ok: false, error: "No se pudo actualizar el rol del usuario." };
   }
 }
@@ -276,12 +339,14 @@ export async function toggleEstadoUsuario(
   userId: string,
   estadoActual: string,
 ): Promise<ActionResult> {
-  await requireAdmin();
+  const { userId: actorUserId } = await requireAdmin();
 
   const parsedId = idSchema.safeParse(userId);
   if (!parsedId.success) {
     return { ok: false, error: "Identificador de usuario inválido." };
   }
+
+  const action = estadoActual === "Activo" ? "USER_BAN" : "USER_UNBAN";
 
   try {
     const client = await clerkClient();
@@ -292,11 +357,31 @@ export async function toggleEstadoUsuario(
       await client.users.unbanUser(parsedId.data);
     }
 
+    await registrarAuditLog({
+      actorUserId,
+      action,
+      targetType: "USER",
+      targetId: parsedId.data,
+      status: "SUCCESS",
+    });
+
     revalidatePath("/usuarios");
     revalidatePath(`/usuarios/${parsedId.data}`);
+    revalidatePath("/auditoria");
     return { ok: true };
   } catch (error) {
     console.error("Error al cambiar estado:", error);
+    await registrarAuditLog({
+      actorUserId,
+      action,
+      targetType: "USER",
+      targetId: parsedId.data,
+      status: "FAILED",
+      errorMsg:
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar el estado del usuario.",
+    });
     return { ok: false, error: "No se pudo actualizar el estado del usuario." };
   }
 }

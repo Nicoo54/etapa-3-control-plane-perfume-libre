@@ -3,6 +3,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { registrarAuditLog } from "@/lib/audit/logger";
 import { mockPerfumes } from "@/lib/mocks/perfumes";
 import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
 import {
@@ -157,16 +158,24 @@ export async function obtenerDetalleOrden(
   return obtenerDetalleOrdenMock(parsedId.data);
 }
 
+const ORDER_AUDIT_ACTION = {
+  cancelar: "ORDER_CANCEL",
+  activar: "ORDER_ACTIVATE",
+  reembolsar: "ORDER_REFUND",
+} as const;
+
 async function ejecutarAccionOrden(
   id: string,
   accion: "cancelar" | "activar" | "reembolsar",
 ): Promise<ActionResult> {
-  await requireAdmin();
+  const { userId: actorUserId } = await requireAdmin();
 
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) {
     return { ok: false, error: "Identificador de orden inválido." };
   }
+
+  const auditAction = ORDER_AUDIT_ACTION[accion];
 
   if (isRealApiEnabled()) {
     validateRealApiEnv();
@@ -184,14 +193,31 @@ async function ejecutarAccionOrden(
         error instanceof Error
           ? error.message
           : `No se pudo ${accion} la orden.`;
+      await registrarAuditLog({
+        actorUserId,
+        action: auditAction,
+        targetType: "ORDER",
+        targetId: parsedId.data,
+        status: "FAILED",
+        errorMsg: message,
+      });
       return { ok: false, error: message };
     }
   } else {
     await new Promise((resolve) => setTimeout(resolve, 400));
   }
 
+  await registrarAuditLog({
+    actorUserId,
+    action: auditAction,
+    targetType: "ORDER",
+    targetId: parsedId.data,
+    status: "SUCCESS",
+  });
+
   revalidatePath(`/ordenes/${parsedId.data}`);
   revalidatePath("/ordenes");
+  revalidatePath("/auditoria");
   return { ok: true };
 }
 

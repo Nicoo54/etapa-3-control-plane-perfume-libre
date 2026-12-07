@@ -8,29 +8,33 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Shield } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, Shield } from "lucide-react";
+import Link from "next/link";
 import { BuscadorUsuarios } from "@/components/usuarios/BuscadorUsuarios";
 import { UsuarioAcciones } from "@/components/usuarios/UsuarioAcciones";
+import { buildPageQueryHref } from "@/lib/utils";
+import { pageSchema, searchQuerySchema } from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
 export default async function UsuariosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   const resolvedParams = await searchParams;
-  const query = resolvedParams?.q?.toLowerCase() || "";
+  const query = searchQuerySchema.parse(resolvedParams?.q);
+  const currentPage = pageSchema.parse(resolvedParams?.page);
+  const ITEMS_PER_PAGE = 8;
 
-  let usuarios = await obtenerUsuarios();
+  const { usuarios, totalCount, totalPages } = await obtenerUsuarios({
+    page: currentPage,
+    limit: ITEMS_PER_PAGE,
+    q: query,
+  });
 
-  if (query) {
-    usuarios = usuarios.filter(
-      (user) =>
-        user.nombre.toLowerCase().includes(query) ||
-        user.email.toLowerCase().includes(query),
-    );
-  }
+  const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -120,6 +124,48 @@ export default async function UsuariosPage({
           </TableBody>
         </Table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-2">
+          <p className="text-sm text-muted-foreground">
+            Mostrando {usuarios.length > 0 ? offset + 1 : 0} a{" "}
+            {Math.min(offset + ITEMS_PER_PAGE, totalCount)} de {totalCount}{" "}
+            usuarios
+          </p>
+          <div className="flex gap-2">
+            <Link
+              href={buildPageQueryHref({
+                q: query,
+                page: currentPage - 1,
+              })}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage <= 1 ? "pointer-events-none opacity-50" : "",
+              })}
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
+            </Link>
+            <Link
+              href={buildPageQueryHref({
+                q: query,
+                page: currentPage + 1,
+              })}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className:
+                  currentPage >= totalPages
+                    ? "pointer-events-none opacity-50"
+                    : "",
+              })}
+            >
+              Siguiente <ChevronRight className="w-4 h-4 ml-1" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { registrarAuditLog } from "@/lib/audit/logger";
 import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
 import {
   type ActionResult,
@@ -210,13 +211,15 @@ export async function ejecutarModeracion(
   idReporte: string,
   decision: "RECHAZAR" | "OCULTAR" | "ELIMINAR",
 ): Promise<ActionResult> {
-  await requireAdmin();
+  const { userId: actorUserId } = await requireAdmin();
 
   const parsedId = idSchema.safeParse(idReporte);
   const parsedDecision = decisionModeracionSchema.safeParse(decision);
   if (!parsedId.success || !parsedDecision.success) {
     return { ok: false, error: "Parámetros de moderación inválidos." };
   }
+
+  const auditAction = `MODERATION_${parsedDecision.data}`;
 
   if (isRealApiEnabled()) {
     validateRealApiEnv();
@@ -235,6 +238,15 @@ export async function ejecutarModeracion(
         error instanceof Error
           ? error.message
           : "No se pudo aplicar la decisión de moderación.";
+      await registrarAuditLog({
+        actorUserId,
+        action: auditAction,
+        targetType: "REPORT",
+        targetId: parsedId.data,
+        status: "FAILED",
+        errorMsg: message,
+        metadata: { decision: parsedDecision.data },
+      });
       return { ok: false, error: message };
     }
   } else {
@@ -247,7 +259,17 @@ export async function ejecutarModeracion(
     }
   }
 
+  await registrarAuditLog({
+    actorUserId,
+    action: auditAction,
+    targetType: "REPORT",
+    targetId: parsedId.data,
+    status: "SUCCESS",
+    metadata: { decision: parsedDecision.data },
+  });
+
   revalidatePath("/moderacion");
   revalidatePath(`/moderacion/${parsedId.data}`);
+  revalidatePath("/auditoria");
   return { ok: true };
 }

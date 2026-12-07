@@ -9,6 +9,7 @@ import {
   Moon,
   Activity,
   ChevronsLeft,
+  ClipboardList,
   ShoppingBag,
   PackageOpen,
   ShieldAlert,
@@ -24,6 +25,7 @@ const navItems = [
   { href: "/productos", label: "Productos", icon: PackageOpen },
   { href: "/moderacion", label: "Moderación", icon: ShieldAlert },
   { href: "/alertas", label: "Alertas", icon: Activity },
+  { href: "/auditoria", label: "Auditoría", icon: ClipboardList },
 ];
 
 export function Sidebar() {

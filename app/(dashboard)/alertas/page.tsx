@@ -32,7 +32,7 @@ export default async function AlertasPage() {
     BAJA: "bg-blue-500/10 text-blue-600 border-blue-500/20",
   };
 
-  const alertasOrdenadas = alertas.sort((a, b) => {
+  const alertasOrdenadas = [...alertas].sort((a, b) => {
     const pesos = { ALTA: 3, MEDIA: 2, BAJA: 1 };
     return pesos[b.severidad] - pesos[a.severidad];
   });

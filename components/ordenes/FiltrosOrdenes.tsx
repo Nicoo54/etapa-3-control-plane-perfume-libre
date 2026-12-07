@@ -4,8 +4,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
-
-// TODO: Usar estados reales
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 
 export function FiltrosOrdenes() {
   const router = useRouter();
@@ -20,12 +19,16 @@ export function FiltrosOrdenes() {
     } else {
       params.delete(key);
     }
-    params.set("page", "1"); // Volvemos a la pag 1 siempre que filtramos
+    params.set("page", "1");
 
     startTransition(() => {
       router.replace(`${pathname}?${params.toString()}`);
     });
   };
+
+  const handleSearch = useDebouncedCallback((value: string) => {
+    handleFilter("q", value);
+  }, 300);
 
   return (
     <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -38,7 +41,7 @@ export function FiltrosOrdenes() {
           placeholder="Buscar ID, Comprador o Vendedor..."
           className="pl-8 bg-card text-xs sm:text-sm"
           defaultValue={searchParams.get("q")?.toString()}
-          onChange={(e) => handleFilter("q", e.target.value)}
+          onChange={(e) => handleSearch(e.target.value)}
         />
       </div>
 

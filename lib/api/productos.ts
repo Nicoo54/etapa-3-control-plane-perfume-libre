@@ -3,6 +3,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { registrarAuditLog } from "@/lib/audit/logger";
 import { mockPerfumes } from "@/lib/mocks/perfumes";
 import { isRealApiEnabled, validateRealApiEnv } from "@/lib/env";
 import {
@@ -173,7 +174,7 @@ export async function toggleEstadoProducto(
   id: string,
   estadoActual: "activo" | "pausado" | "borrado",
 ): Promise<ActionResult> {
-  await requireAdmin();
+  const { userId: actorUserId } = await requireAdmin();
 
   const parsedId = idSchema.safeParse(id);
   const parsedEstado = estadoProductoActualSchema.safeParse(estadoActual);
@@ -188,6 +189,8 @@ export async function toggleEstadoProducto(
   }
 
   const nuevoEstado = parsedEstado.data === "activo" ? "pausado" : "activo";
+  const auditAction =
+    nuevoEstado === "pausado" ? "PRODUCT_PAUSE" : "PRODUCT_RESUME";
 
   if (isRealApiEnabled()) {
     validateRealApiEnv();
@@ -206,6 +209,15 @@ export async function toggleEstadoProducto(
         error instanceof Error
           ? error.message
           : "No se pudo actualizar el estado del producto.";
+      await registrarAuditLog({
+        actorUserId,
+        action: auditAction,
+        targetType: "PRODUCT",
+        targetId: parsedId.data,
+        status: "FAILED",
+        errorMsg: message,
+        metadata: { nuevoEstado },
+      });
       return { ok: false, error: message };
     }
   } else {
@@ -216,13 +228,23 @@ export async function toggleEstadoProducto(
     }
   }
 
+  await registrarAuditLog({
+    actorUserId,
+    action: auditAction,
+    targetType: "PRODUCT",
+    targetId: parsedId.data,
+    status: "SUCCESS",
+    metadata: { nuevoEstado },
+  });
+
   revalidatePath("/productos");
   revalidatePath(`/productos/${parsedId.data}`);
+  revalidatePath("/auditoria");
   return { ok: true };
 }
 
 export async function borrarProducto(id: string): Promise<ActionResult> {
-  await requireAdmin();
+  const { userId: actorUserId } = await requireAdmin();
 
   const parsedId = idSchema.safeParse(id);
   if (!parsedId.success) {
@@ -245,6 +267,14 @@ export async function borrarProducto(id: string): Promise<ActionResult> {
         error instanceof Error
           ? error.message
           : "No se pudo eliminar el producto.";
+      await registrarAuditLog({
+        actorUserId,
+        action: "PRODUCT_DELETE",
+        targetType: "PRODUCT",
+        targetId: parsedId.data,
+        status: "FAILED",
+        errorMsg: message,
+      });
       return { ok: false, error: message };
     }
   } else {
@@ -255,7 +285,16 @@ export async function borrarProducto(id: string): Promise<ActionResult> {
     }
   }
 
+  await registrarAuditLog({
+    actorUserId,
+    action: "PRODUCT_DELETE",
+    targetType: "PRODUCT",
+    targetId: parsedId.data,
+    status: "SUCCESS",
+  });
+
   revalidatePath("/productos");
   revalidatePath(`/productos/${parsedId.data}`);
+  revalidatePath("/auditoria");
   return { ok: true };
 }
