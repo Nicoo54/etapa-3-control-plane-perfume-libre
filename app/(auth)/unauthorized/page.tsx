@@ -8,20 +8,20 @@ export default function UnauthorizedPage() {
         <UserButton />
       </div>
 
-      <div className="max-w-md w-full text-center space-y-6">
+      <div className="max-w-md w-full text-center space-y-6 rounded-sm border border-border/60 bg-card p-8 shadow-xs">
         <div className="flex justify-center">
-          <div className="w-24 h-24 bg-red-500/10 rounded-full flex items-center justify-center">
-            <ShieldAlert className="w-12 h-12 text-red-500" />
+          <div className="w-16 h-16 bg-destructive/10 rounded-sm border border-destructive/20 flex items-center justify-center">
+            <ShieldAlert className="w-8 h-8 text-destructive" />
           </div>
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Acceso Restringido
           </h1>
-          <p className="text-muted-foreground">
-            No tienes los permisos necesarios para acceder al Panel de control.
-            Esta área está restringida exclusivamente para administradores
+          <p className="text-sm text-muted-foreground">
+            No tienes los permisos necesarios para acceder al Panel de Control.
+            Esta área está restringida exclusivamente para administradores.
           </p>
         </div>
       </div>

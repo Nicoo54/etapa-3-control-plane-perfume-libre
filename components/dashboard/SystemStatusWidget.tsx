@@ -61,16 +61,16 @@ export function SystemStatusWidget() {
   }, []);
 
   return (
-    <div className="p-6 bg-card border border-border rounded-xl shadow-sm space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="bg-card border border-border/60 rounded-sm shadow-xs overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-3.5 bg-secondary/30 border-b border-border/40">
         <div className="flex items-center space-x-2">
-          <Activity className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-foreground">
+          <Activity className="w-4 h-4 text-accent" />
+          <h3 className="text-sm font-semibold text-foreground">
             Estado de la Plataforma
           </h3>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground hidden sm:inline-block">
+          <span className="text-xs font-mono tabular-nums text-muted-foreground hidden sm:inline-block">
             Último ping:{" "}
             {ultimaActualizacion
               ? ultimaActualizacion.toLocaleTimeString("es-AR")
@@ -80,53 +80,54 @@ export function SystemStatusWidget() {
             onClick={handleRefresh}
             disabled={loading}
             className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Actualizar estado de servicios"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {loading && servicios.length === 0
           ? [...Array(4)].map((_, i) => (
               <div
                 key={i}
-                className="h-16 bg-muted/50 rounded-lg animate-pulse"
+                className="h-14 bg-secondary/50 rounded-sm animate-pulse"
               ></div>
             ))
           : servicios.map((srv) => (
               <div
                 key={srv.nombre}
-                className={`p-3 border rounded-lg flex items-center justify-between transition-colors ${
+                className={`p-3 border rounded-sm flex items-center justify-between transition-colors ${
                   srv.estado === "degradado"
-                    ? "bg-amber-500/5 border-amber-500/20"
+                    ? "bg-amber-500/5 border-amber-500/30"
                     : srv.estado === "caido"
-                      ? "bg-red-500/5 border-red-500/20"
-                      : "bg-muted/20 border-border/50 hover:bg-muted/40"
+                      ? "bg-destructive/5 border-destructive/30"
+                      : "bg-secondary/20 border-border/60 hover:bg-secondary/40"
                 }`}
               >
                 <div className="flex items-center space-x-3">
                   {srv.estado === "operativo" && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   )}
                   {srv.estado === "degradado" && (
                     <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
                   )}
                   {srv.estado === "caido" && (
-                    <XCircle className="w-4 h-4 text-red-500 shrink-0" />
+                    <XCircle className="w-4 h-4 text-destructive shrink-0" />
                   )}
 
                   <div>
                     <p className="text-xs font-semibold text-foreground">
                       {srv.nombre}
                     </p>
-                    <p className="text-[10px] text-muted-foreground capitalize">
+                    <p className="text-[11px] text-muted-foreground capitalize">
                       {srv.estado}
                     </p>
                   </div>
                 </div>
                 <span
-                  className={`text-[10px] font-mono ${parseInt(srv.ping) > 200 ? "text-amber-500" : "text-muted-foreground"}`}
+                  className={`text-[11px] font-mono tabular-nums ${parseInt(srv.ping) > 200 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}
                 >
                   {srv.ping}
                 </span>

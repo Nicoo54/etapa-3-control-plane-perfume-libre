@@ -20,6 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ejecutarModeracion } from "@/lib/actions/moderacion";
+import { toast } from "sonner";
 
 type Decision = "RECHAZAR" | "OCULTAR" | "ELIMINAR";
 
@@ -70,9 +71,11 @@ export function ModeracionAcciones({ idReporte }: { idReporte: string }) {
       const result = await ejecutarModeracion(idReporte, decision);
       if (!result.ok) {
         setErrorMsg(result.error);
+        toast.error(result.error);
         setConfirmDecision(null);
         return;
       }
+      toast.success("Acción de moderación ejecutada.");
       setConfirmDecision(null);
       router.push("/moderacion");
       router.refresh();

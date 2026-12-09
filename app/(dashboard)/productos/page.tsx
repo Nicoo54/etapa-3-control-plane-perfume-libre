@@ -55,20 +55,20 @@ export default async function ProductosPage({
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Catálogo Global</h2>
-          <p className="text-muted-foreground text-sm">
+          <h2 className="text-2xl font-semibold tracking-tight">Catálogo Global</h2>
+          <p className="text-muted-foreground text-sm mt-0.5">
             Control de publicaciones e inventario de vendedores.
           </p>
         </div>
         <FiltrosProductos />
       </div>
 
-      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
+      <div className="border border-border/60 rounded-sm bg-card shadow-xs overflow-hidden">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-secondary/30">
             <TableRow>
               <TableHead>Producto</TableHead>
               <TableHead>Vendedor</TableHead>

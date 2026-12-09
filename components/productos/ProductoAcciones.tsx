@@ -31,6 +31,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { borrarProducto, toggleEstadoProducto } from "@/lib/actions/productos";
+import { toast } from "sonner";
 
 interface AccionesProps {
   id: string;
@@ -53,6 +54,13 @@ export function ProductoAcciones({
       const result = await toggleEstadoProducto(id, estado);
       if (!result.ok) {
         setErrorMsg(result.error);
+        toast.error(result.error);
+      } else {
+        toast.success(
+          estado === "activo"
+            ? "Publicación pausada."
+            : "Publicación reactivada.",
+        );
       }
     });
   };
@@ -63,6 +71,9 @@ export function ProductoAcciones({
       const result = await borrarProducto(id);
       if (!result.ok) {
         setErrorMsg(result.error);
+        toast.error(result.error);
+      } else {
+        toast.success("Publicación eliminada correctamente.");
       }
       setConfirmDelete(false);
     });

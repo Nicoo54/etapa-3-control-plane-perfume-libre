@@ -30,6 +30,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { cancelarOrden, reembolsarOrden } from "@/lib/actions/ordenes";
+import { toast } from "sonner";
 
 type OrdenConfirmAction = "refund" | "cancel";
 
@@ -84,6 +85,13 @@ export function OrdenAcciones({
 
       if (!result.ok) {
         setErrorMsg(result.error);
+        toast.error(result.error);
+      } else {
+        toast.success(
+          action === "refund"
+            ? "Reembolso solicitado correctamente."
+            : "Orden cancelada correctamente.",
+        );
       }
       setConfirmAction(null);
     });

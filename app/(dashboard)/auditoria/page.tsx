@@ -46,13 +46,13 @@ export default async function AuditoriaPage({
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+          <h2 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
             Registro de Auditoría
           </h2>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-sm mt-0.5">
             Historial persistente de acciones administrativas ejecutadas en el
             Control Plane.
           </p>
@@ -79,9 +79,9 @@ export default async function AuditoriaPage({
         </Card>
       )}
 
-      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
+      <div className="border border-border/60 rounded-sm bg-card shadow-xs overflow-hidden">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-secondary/30">
             <TableRow>
               <TableHead>Fecha</TableHead>
               <TableHead>Actor</TableHead>

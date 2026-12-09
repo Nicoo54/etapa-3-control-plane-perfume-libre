@@ -32,6 +32,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { cambiarRolUsuario, toggleEstadoUsuario } from "@/lib/actions/usuarios";
+import { toast } from "sonner";
 
 interface UsuarioAccionesProps {
   user: {
@@ -107,6 +108,15 @@ export function UsuarioAcciones({
 
       if (!result.ok) {
         setErrorMsg(result.error);
+        toast.error(result.error);
+      } else {
+        const successMessages: Record<UsuarioConfirmAction, string> = {
+          promote: "Rol actualizado a Administrador.",
+          demote: "Permisos de Administrador removidos.",
+          ban: "Cuenta suspendida correctamente.",
+          unban: "Cuenta reactivada correctamente.",
+        };
+        toast.success(successMessages[action]);
       }
       setConfirmAction(null);
     });

@@ -55,30 +55,30 @@ export default async function ModeracionPage({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+          <h2 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
             Centro de Moderación
             {totalCount > 0 && (
               <Badge
                 variant="destructive"
-                className="rounded-full px-2 py-0.5 text-xs"
+                className="rounded-sm px-2 py-0.5 text-xs tabular-nums"
               >
                 {totalCount} Pendientes
               </Badge>
             )}
           </h2>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-sm mt-0.5">
             Revisión de reportes, spam y contenido ofensivo.
           </p>
         </div>
         <FiltrosModeracion />
       </div>
 
-      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
+      <div className="border border-border/60 rounded-sm bg-card shadow-xs overflow-hidden">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-secondary/30">
             <TableRow>
               <TableHead className="w-30">Fecha</TableHead>
               <TableHead>Ticket / Reseña</TableHead>
