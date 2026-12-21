@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
+  ArrowUpRight,
   Calendar,
   Mail,
   Shield,
@@ -98,12 +99,15 @@ export default async function DetalleUsuarioPage({
             <Store className="w-5 h-5 text-primary" /> Métricas de Vendedor
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link href={`/productos?q=${usuario.id}`} className="block">
+            <Link href={`/productos?q=${usuario.id}`} className="block group">
               <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
                 <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                    <Package className="w-3.5 h-3.5" /> Productos Activos
-                  </p>
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Package className="w-3.5 h-3.5" /> Productos Activos
+                    </p>
+                    <ArrowUpRight className="w-4 h-4 text-muted-foreground/70 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                  </div>
                   <p className="text-2xl font-bold text-foreground">
                     {usuario.sellerInfo.productosActivos}
                   </p>
@@ -111,12 +115,15 @@ export default async function DetalleUsuarioPage({
               </Card>
             </Link>
 
-            <Link href={`/ordenes?q=${usuario.id}`} className="block">
+            <Link href={`/ordenes?q=${usuario.id}`} className="block group">
               <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
                 <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                    <ShoppingBag className="w-3.5 h-3.5" /> Ventas Totales
-                  </p>
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <ShoppingBag className="w-3.5 h-3.5" /> Ventas Totales
+                    </p>
+                    <ArrowUpRight className="w-4 h-4 text-muted-foreground/70 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                  </div>
                   <p className="text-2xl font-bold text-foreground">
                     {usuario.sellerInfo.ventasTotales}
                   </p>
@@ -138,16 +145,21 @@ export default async function DetalleUsuarioPage({
               </CardContent>
             </Card>
 
-            <Link href={`/moderacion?q=${usuario.id}`} className="block">
+            <Link href={`/moderacion?q=${usuario.id}`} className="block group">
               <Card
                 className={`shadow-sm hover:border-destructive/50 transition-colors h-full ${usuario.sellerInfo.reportesRecibidos > 0 ? "border-destructive/30 bg-destructive/5" : "bg-card"}`}
               >
                 <CardContent className="p-4">
-                  <p
-                    className={`text-xs mb-1 flex items-center gap-1 ${usuario.sellerInfo.reportesRecibidos > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}`}
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5" /> Reportes Recibidos
-                  </p>
+                  <div className="flex items-center justify-between mb-1">
+                    <p
+                      className={`text-xs flex items-center gap-1 ${usuario.sellerInfo.reportesRecibidos > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5" /> Reportes Recibidos
+                    </p>
+                    <ArrowUpRight
+                      className={`w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ${usuario.sellerInfo.reportesRecibidos > 0 ? "text-destructive/70 group-hover:text-destructive" : "text-muted-foreground/70 group-hover:text-destructive"}`}
+                    />
+                  </div>
                   <p className="text-2xl font-bold text-foreground">
                     {usuario.sellerInfo.reportesRecibidos}
                   </p>
@@ -166,12 +178,15 @@ export default async function DetalleUsuarioPage({
             Comprador
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Link href={`/ordenes?q=${usuario.id}`} className="block">
+            <Link href={`/ordenes?q=${usuario.id}`} className="block group">
               <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
                 <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                    <ShoppingBag className="w-3.5 h-3.5" /> Compras Totales
-                  </p>
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <ShoppingBag className="w-3.5 h-3.5" /> Compras Totales
+                    </p>
+                    <ArrowUpRight className="w-4 h-4 text-muted-foreground/70 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                  </div>
                   <p className="text-2xl font-bold text-foreground">
                     {usuario.buyerInfo.comprasTotales}
                   </p>
@@ -204,13 +219,16 @@ export default async function DetalleUsuarioPage({
               </CardContent>
             </Card>
 
-            <Link href={`/moderacion?q=${usuario.id}`} className="block">
+            <Link href={`/moderacion?q=${usuario.id}`} className="block group">
               <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
                 <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
-                    <MessageSquareWarning className="w-3.5 h-3.5" /> Reportes
-                    Enviados
-                  </p>
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <MessageSquareWarning className="w-3.5 h-3.5" /> Reportes
+                      Enviados
+                    </p>
+                    <ArrowUpRight className="w-4 h-4 text-muted-foreground/70 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                  </div>
                   <p className="text-2xl font-bold text-foreground">
                     {usuario.buyerInfo.reportesEnviados}
                   </p>
