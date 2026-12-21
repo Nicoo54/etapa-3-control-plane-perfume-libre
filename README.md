@@ -28,6 +28,15 @@ Las siguientes funcionalidades operan **online**:
 - **Autenticación y gestión de usuarios:** mediante **Clerk** (inicio de sesión, verificación de rol `ADMIN`, listado, suspensión y cambio de roles).
 - **Registro de auditoría (`/auditoria`):** persistencia y consulta en **PostgreSQL (Neon)** mediante **Prisma** cuando `DATABASE_URL` está configurada.
 
+## Funcionamiento de las acciones administrativas
+
+Todas las acciones se ejecutan mediante Server Actions protegidas con `requireAdmin()` y validación Zod, registrando cada operación en el **Audit Log** (`SUCCESS` / `FAILED`) y revalidando las rutas afectadas:
+
+- **Moderación (`/moderacion`):** desestimar, ocultar o eliminar reseñas (`RECHAZAR`, `OCULTAR`, `ELIMINAR`). Con `USE_REAL_API=true` envía `PATCH /api/admin/reportes/:id` a Feedback App; en modo mock marca el reporte como `"resuelto"` en memoria.
+- **Órdenes (`/ordenes`):** cancelar o forzar reembolso (`cancelar`, `reembolsar`; `activar` está implementado en la DAL). Con `USE_REAL_API=true` envía `POST /api/admin/ordenes/:id/{accion}` a Buyer App; en modo mock registra el Audit Log sin mutar la lista mock.
+- **Productos (`/productos`):** pausar/reanudar y eliminar publicaciones. Con `USE_REAL_API=true` envía `PATCH` o `DELETE /api/admin/productos/:id` a Seller App; en modo mock actualiza el estado en memoria (`"pausado"`, `"activo"` o `"borrado"`).
+- **Usuarios (`/usuarios`):** promover/quitar rol (`ADMIN` / `USER`) y suspender/reactivar cuentas. Opera siempre directo contra **Clerk** (`updateUserMetadata`, `banUser`, `unbanUser`).
+
 ## Ejecución local
 
 1. Copiar `.env.example` a `.env` y completar las claves de Clerk y `DATABASE_URL` (para funcionamiento offline con datos precargados, mantener `USE_REAL_API=false`).
