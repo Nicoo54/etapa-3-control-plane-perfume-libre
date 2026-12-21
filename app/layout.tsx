@@ -1,33 +1,65 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
-import { Sidebar } from "@/components/ui/layout/Sidebar";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { cn } from "@/lib/utils";
+import { ClerkProvider } from "@clerk/nextjs";
+import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { Toaster } from "@/components/ui/sonner";
 
-const inter = Inter({ subsets: ["latin"] });
+const geistSans = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
+
+export const viewport: Viewport = {
+  themeColor: "#faf8f4",
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
-  title: "Control Plane - Perfume Libre",
-  description: "Panel de administración global del sistema",
+  title: {
+    default: "Perfume Libre · Control",
+    template: "%s | Perfume Libre · Control",
+  },
+  description:
+    "Panel de control operativo y moderación del ecosistema Perfume Libre.",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html lang="es">
-      <body
-        className={`${inter.className} flex min-h-screen bg-background text-foreground`}
+    <ClerkProvider>
+      <html
+        lang="es"
+        className={cn("font-sans", geistSans.variable, geistMono.variable)}
+        suppressHydrationWarning
       >
-        <Sidebar />
-        <main className="flex-1 flex flex-col">
-          <div className="h-16 border-b flex items-center px-8 md:hidden">
-            <h1 className="font-bold text-lg">Control Plane</h1>
-          </div>
-          <div className="flex-1 p-8 overflow-auto">{children}</div>
-        </main>
-      </body>
-    </html>
+        <head>
+          <link rel="preconnect" href="https://img.clerk.com" crossOrigin="anonymous" />
+        </head>
+        <body className="bg-background text-foreground font-sans antialiased min-h-screen overflow-x-hidden">
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="light"
+            enableSystem
+            disableTransitionOnChange
+          >
+            {children}
+            <Toaster position="bottom-right" />
+          </ThemeProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }
