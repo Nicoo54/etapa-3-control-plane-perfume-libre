@@ -2,7 +2,7 @@
 
 Panel de administración centralizado (Etapa 3 — [Proyecto IAW 2026](https://iaw-2026.github.io/proyecto/), Tipo C: Marketplace) para la gestión operativa unificada del ecosistema **Perfume Libre**.
 
-- **Deploy en Vercel:** https://etapa-3-control-plane-perfume-libre-ms69wuphg-nicoo54s-projects.vercel.app/
+- **Deploy en Vercel:** https://control-plane-perfume-libre.vercel.app/
 - **Enunciado:** <https://iaw-2026.github.io/proyecto/>
 
 ## Funcionalidades principales
@@ -24,6 +24,7 @@ Panel de administración centralizado (Etapa 3 — [Proyecto IAW 2026](https://i
 Actualmente el panel opera con **`USE_REAL_API=false` (modo offline con datos mock precargados)** para catálogo, órdenes, métricas y moderación. El motor de **alertas (`/alertas`)** ejecuta su lógica real de detección de anomalías calculada sobre esos datos.
 
 Las siguientes funcionalidades operan **online**:
+
 - **Autenticación y gestión de usuarios:** mediante **Clerk** (inicio de sesión, verificación de rol `ADMIN`, listado, suspensión y cambio de roles).
 - **Registro de auditoría (`/auditoria`):** persistencia y consulta en **PostgreSQL (Neon)** mediante **Prisma** cuando `DATABASE_URL` está configurada.
 

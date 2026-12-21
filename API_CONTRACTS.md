@@ -84,8 +84,8 @@ _Ninguno._
 - `page` _(opcional, string)_: Página actual a consultar. Por defecto 1.
 - `limit` _(opcional, número)_: Límite de resultados por página. Por defecto 10.
 - `q` _(opcional, string)_: Término de búsqueda (ID de orden, CompradorId o VendedorId).
-- `estadoPago` _(opcional, string)_: Filtra por estado de pago _(Ej: Pagado, Pendiente)_.
-- `estadoEnvio` _(opcional, string)_: Filtra por estado de envío _(Ej: En Tránsito, Entregado)_.
+- `estadoPago` _(opcional, string)_: Filtra por estado de pago (`PAGADO`, `PENDIENTE`).
+- `estadoEnvio` _(opcional, string)_: Filtra por estado de orden/envío (`PENDIENTE`, `PAGADO`, `PREPARANDO`, `EN_TRANSITO`, `ENTREGADO`, `CANCELADO`).
 
 **Ejemplo de respuesta Exitosa (200 OK):**
 
@@ -98,8 +98,8 @@ _Ninguno._
       "vendedorId": "user_3Y8cC2",
       "fecha": "2026-06-25T13:22:15.123Z",
       "total": 125000,
-      "estadoPago": "Pagado",
-      "estadoEnvio": "En Tránsito"
+      "estadoPago": "PAGADO",
+      "estadoEnvio": "EN_TRANSITO"
     }
   ],
   "totalCount": 150,
@@ -138,8 +138,8 @@ _Ninguno._
   "vendedorId": "user_3Y8cC2",
   "fecha": "2026-06-25T13:23:14.205Z",
   "total": 125000,
-  "estadoPago": "Pagado",
-  "estadoEnvio": "Entregado",
+  "estadoPago": "PAGADO",
+  "estadoEnvio": "ENTREGADO",
   "items": [
     {
       "productoId": "prod_1",

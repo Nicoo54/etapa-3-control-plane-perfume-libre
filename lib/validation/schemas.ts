@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ESTADOS_ORDEN, ESTADOS_PAGO } from "@/lib/order-utils";
 
 export const idSchema = z
   .string()
@@ -14,11 +15,11 @@ export const limitSchema = z.coerce.number().int().min(1).max(100).catch(8);
 export const searchQuerySchema = z.string().trim().max(200).catch("");
 
 export const estadoPagoFiltroSchema = z
-  .enum(["todos", "Pagado", "Pendiente", "Reembolsado", "Cancelado"])
+  .enum(["todos", ...ESTADOS_PAGO])
   .catch("todos");
 
 export const estadoEnvioFiltroSchema = z
-  .enum(["todos", "Pendiente", "En Tránsito", "Entregado"])
+  .enum(["todos", ...ESTADOS_ORDEN])
   .catch("todos");
 
 export const estadoProductoFiltroSchema = z

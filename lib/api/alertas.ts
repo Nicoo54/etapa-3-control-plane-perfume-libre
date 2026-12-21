@@ -66,12 +66,12 @@ export async function obtenerAlertasActivas(): Promise<Alerta[]> {
     ),
   ]);
 
-  // 1. ALERTA DE LOGÍSTICA: Órdenes demoradas (Más de 5 días en tránsito)
+  // 1. ALERTA DE LOGÍSTICA: Órdenes demoradas (Más de 5 días pagadas sin entregar ni cancelar)
   for (const orden of ordenes) {
     if (
-      (orden.estadoEnvio === "En Tránsito" ||
-        orden.estadoEnvio === "Pendiente") &&
-      orden.estadoPago === "Pagado"
+      orden.estadoPago === "PAGADO" &&
+      orden.estadoEnvio !== "ENTREGADO" &&
+      orden.estadoEnvio !== "CANCELADO"
     ) {
       const fechaOrden = new Date(orden.fecha);
       const diasTranscurridos = Math.floor(

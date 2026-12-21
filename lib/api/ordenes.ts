@@ -243,8 +243,8 @@ async function obtenerOrdenesMock(
       vendedorId: "user_3Y8cC2",
       fecha: "2026-03-01T10:00:00Z",
       total: 4500000,
-      estadoPago: "Pagado",
-      estadoEnvio: "Entregado",
+      estadoPago: "PAGADO",
+      estadoEnvio: "ENTREGADO",
     },
     {
       id: "ord_102",
@@ -252,8 +252,8 @@ async function obtenerOrdenesMock(
       vendedorId: "user_3Y8cC2",
       fecha: "2026-03-05T14:30:00Z",
       total: 8200000,
-      estadoPago: "Pendiente",
-      estadoEnvio: "Pendiente",
+      estadoPago: "PENDIENTE",
+      estadoEnvio: "PENDIENTE",
     },
     {
       id: "ord_103",
@@ -261,8 +261,8 @@ async function obtenerOrdenesMock(
       vendedorId: "user_4Z7dD3",
       fecha: "2026-04-08T11:20:00Z",
       total: 12000000,
-      estadoPago: "Pagado",
-      estadoEnvio: "En Tránsito",
+      estadoPago: "PAGADO",
+      estadoEnvio: "EN_TRANSITO",
     },
     {
       id: "ord_104",
@@ -270,8 +270,17 @@ async function obtenerOrdenesMock(
       vendedorId: "user_4Z7dD3",
       fecha: "2026-03-09T09:15:00Z",
       total: 3500000,
-      estadoPago: "Reembolsado",
-      estadoEnvio: "Pendiente",
+      estadoPago: "PENDIENTE",
+      estadoEnvio: "CANCELADO",
+    },
+    {
+      id: "ord_105",
+      compradorId: "user_2X9aB1",
+      vendedorId: "user_3Y8cC2",
+      fecha: "2026-04-10T16:45:00Z",
+      total: 6400000,
+      estadoPago: "PAGADO",
+      estadoEnvio: "PREPARANDO",
     },
   ];
 
@@ -316,8 +325,8 @@ async function obtenerDetalleOrdenMock(id: string): Promise<OrdenDetalle> {
     vendedorId: "user_3Y8cC2",
     fecha: new Date().toISOString(),
     total: perfumeBase?.precio ?? 125000,
-    estadoPago: id === "ord_1002" ? "Pendiente" : "Pagado",
-    estadoEnvio: id === "ord_1003" ? "Entregado" : "En Tránsito",
+    estadoPago: id === "ord_1002" || id === "ord_102" ? "PENDIENTE" : "PAGADO",
+    estadoEnvio: id === "ord_1003" || id === "ord_101" ? "ENTREGADO" : "EN_TRANSITO",
     items: [
       {
         productoId: perfumeBase?.id ?? "1",

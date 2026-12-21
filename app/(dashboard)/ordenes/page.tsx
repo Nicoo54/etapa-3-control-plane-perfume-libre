@@ -12,6 +12,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { FiltrosOrdenes } from "@/components/ordenes/FiltrosOrdenes";
 import { OrdenAcciones } from "@/components/ordenes/OrdenAcciones";
 import { buildPageQueryHref, formatearDinero } from "@/lib/utils";
+import {
+  getBadgePropsEstadoEnvio,
+  getBadgePropsEstadoPago,
+} from "@/lib/order-utils";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -119,29 +123,31 @@ export default async function OrdenesPage({
                     {formatearDinero(orden.total)}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        orden.estadoPago === "Pagado" ? "default" : "secondary"
-                      }
-                    >
-                      {orden.estadoPago}
-                    </Badge>
+                    {(() => {
+                      const pagoBadge = getBadgePropsEstadoPago(
+                        orden.estadoPago,
+                      );
+                      return (
+                        <Badge variant={pagoBadge.variant}>
+                          {pagoBadge.label}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        orden.estadoEnvio === "Entregado"
-                          ? "outline"
-                          : "default"
-                      }
-                      className={
-                        orden.estadoEnvio === "En Tránsito"
-                          ? "bg-blue-600 hover:bg-blue-700 text-white"
-                          : ""
-                      }
-                    >
-                      {orden.estadoEnvio}
-                    </Badge>
+                    {(() => {
+                      const envioBadge = getBadgePropsEstadoEnvio(
+                        orden.estadoEnvio,
+                      );
+                      return (
+                        <Badge
+                          variant={envioBadge.variant}
+                          className={envioBadge.className}
+                        >
+                          {envioBadge.label}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell className="text-right">
                     <OrdenAcciones id={orden.id} />

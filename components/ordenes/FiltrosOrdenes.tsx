@@ -52,9 +52,8 @@ export function FiltrosOrdenes() {
         onChange={(e) => handleFilter("pago", e.target.value)}
       >
         <option value="todos">Pago: Todos</option>
-        <option value="Pagado">Pagado</option>
-        <option value="Pendiente">Pendiente</option>
-        <option value="Reembolsado">Reembolsado</option>
+        <option value="PAGADO">Pagado</option>
+        <option value="PENDIENTE">Pendiente</option>
       </select>
 
       <select
@@ -64,9 +63,12 @@ export function FiltrosOrdenes() {
         onChange={(e) => handleFilter("envio", e.target.value)}
       >
         <option value="todos">Envío: Todos</option>
-        <option value="Pendiente">Pendiente</option>
-        <option value="En Tránsito">En Tránsito</option>
-        <option value="Entregado">Entregado</option>
+        <option value="PENDIENTE">Pendiente de Pago</option>
+        <option value="PAGADO">Pagado</option>
+        <option value="PREPARANDO">En Preparación</option>
+        <option value="EN_TRANSITO">En Camino</option>
+        <option value="ENTREGADO">Entregado</option>
+        <option value="CANCELADO">Cancelado</option>
       </select>
     </div>
   );
