@@ -13,11 +13,13 @@ import {
   ArrowLeft,
   Box,
   CreditCard,
+  ImageIcon,
   Package,
   Store,
   Truck,
   User,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -28,8 +30,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatearDinero } from "@/lib/utils";
+import { formatearDinero, isAllowedImageUrl } from "@/lib/utils";
+import {
+  getBadgePropsEstadoEnvio,
+  getBadgePropsEstadoPago,
+} from "@/lib/order-utils";
 import { OrdenAcciones } from "@/components/ordenes/OrdenAcciones";
+import { idSchema } from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -39,12 +46,13 @@ export default async function DetalleOrdenPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!idSchema.safeParse(id).success) notFound();
   const orden = await obtenerDetalleOrden(id);
 
   if (!orden) notFound();
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-5xl mx-auto">
       <Link
         href="/ordenes"
         className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -59,11 +67,12 @@ export default async function DetalleOrdenPage({
               <Package className="w-6 h-6 text-primary" />
               Orden {orden.id}
             </h1>
-            <Badge
-              variant={orden.estadoPago === "Pagado" ? "default" : "secondary"}
-            >
-              {orden.estadoPago}
-            </Badge>
+            {(() => {
+              const pagoBadge = getBadgePropsEstadoPago(orden.estadoPago);
+              return (
+                <Badge variant={pagoBadge.variant}>{pagoBadge.label}</Badge>
+              );
+            })()}
           </div>
           <p className="text-sm text-muted-foreground">
             Generada el{" "}
@@ -89,11 +98,19 @@ export default async function DetalleOrdenPage({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="flex justify-between">
+            <div className="flex justify-between items-center">
               <span className="text-muted-foreground">Estado:</span>
-              <span className="font-medium text-foreground">
-                {orden.estadoEnvio}
-              </span>
+              {(() => {
+                const envioBadge = getBadgePropsEstadoEnvio(orden.estadoEnvio);
+                return (
+                  <Badge
+                    variant={envioBadge.variant}
+                    className={envioBadge.className}
+                  >
+                    {envioBadge.label}
+                  </Badge>
+                );
+              })()}
             </div>
             <Separator />
             <div className="flex justify-between">
@@ -182,12 +199,18 @@ export default async function DetalleOrdenPage({
               <TableRow key={item.productoId}>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted">
-                      <img
-                        src={item.imagenUrl || "/placeholder-perfume.jpg"}
-                        alt={item.nombre}
-                        className="h-full w-full object-cover"
-                      />
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center text-muted-foreground">
+                      {isAllowedImageUrl(item.imagenUrl) ? (
+                        <Image
+                          src={item.imagenUrl}
+                          alt={item.nombre}
+                          fill
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="w-4 h-4 opacity-60" />
+                      )}
                     </div>
                     <div>
                       <div className="font-medium text-foreground">

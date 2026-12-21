@@ -49,26 +49,30 @@ export async function MetricasRapidas() {
   ];
 
   return (
-    <div>
-      <h2 className="text-xl font-semibold mb-4">Accesos Rápidos</h2>
+    <div className="space-y-3">
+      <h2 className="text-sm font-mono uppercase tracking-wider text-muted-foreground">
+        Accesos Rápidos
+      </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {tarjetas.map((tarjeta) => (
           <Card
             key={tarjeta.titulo}
-            className={`shadow-sm transition-all hover:shadow-md ${
+            className={`transition-colors hover:border-border ${
               tarjeta.alerta
                 ? "border-destructive/50 bg-destructive/5"
                 : "bg-card"
             }`}
           >
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardHeader className="flex flex-row items-center justify-between pb-1">
+              <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 {tarjeta.titulo}
               </CardTitle>
               {tarjeta.icono}
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold mb-3">{tarjeta.valor}</div>
+              <div className="text-2xl font-bold tabular-nums mb-3">
+                {tarjeta.valor}
+              </div>
               <Link
                 href={tarjeta.link}
                 className={buttonVariants({

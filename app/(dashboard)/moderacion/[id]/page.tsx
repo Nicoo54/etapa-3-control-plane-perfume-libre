@@ -1,39 +1,18 @@
-import {
-  ejecutarModeracion,
-  obtenerDetalleReporte,
-} from "@/lib/api/moderacion";
+import { obtenerDetalleReporte } from "@/lib/api/moderacion";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
-  ArrowLeft,
-  ShieldAlert,
-  Star,
-  User,
-  AlertTriangle,
-  EyeOff,
-  Trash2,
-  CheckCircle2,
-} from "lucide-react";
+import { ArrowLeft, ShieldAlert, Star, User } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { ModeracionAcciones } from "@/components/moderacion/ModeracionAcciones";
+import { idSchema } from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -43,25 +22,13 @@ export default async function DetalleModeracionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const reporte = await obtenerDetalleReporte(id);
+  if (!idSchema.safeParse(id).success) notFound();
 
+  const reporte = await obtenerDetalleReporte(id);
   if (!reporte) notFound();
 
-  async function handleRechazar() {
-    "use server";
-    await ejecutarModeracion(id, "RECHAZAR");
-  }
-  async function handleOcultar() {
-    "use server";
-    await ejecutarModeracion(id, "OCULTAR");
-  }
-  async function handleEliminar() {
-    "use server";
-    await ejecutarModeracion(id, "ELIMINAR");
-  }
-
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto">
       <Link
         href="/moderacion"
         className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -77,7 +44,7 @@ export default async function DetalleModeracionPage({
               <div className="flex items-center justify-between">
                 <CardTitle className="text-xl flex items-center gap-2">
                   <ShieldAlert className="w-5 h-5 text-destructive" />
-                  Ticket #{reporte.idReporte.split("_")[1]}
+                  Ticket #{reporte.idReporte.split("_")[1] || reporte.idReporte}
                 </CardTitle>
                 <Badge
                   variant="destructive"
@@ -106,7 +73,7 @@ export default async function DetalleModeracionPage({
                   ))}
                 </div>
                 <p className="text-foreground text-lg italic">
-                  "{reporte.resenaComentario}"
+                  &ldquo;{reporte.resenaComentario}&rdquo;
                 </p>
               </div>
 
@@ -117,7 +84,7 @@ export default async function DetalleModeracionPage({
                     Reportado:
                   </span>
                   <Link
-                    href={`/usuarios/${reporte.usuarioReportadoId}`}
+                    href={`/usuarios/${encodeURIComponent(reporte.usuarioReportadoId)}`}
                     className="font-medium text-primary hover:underline"
                   >
                     {reporte.usuarioReportadoNombre ||
@@ -131,7 +98,7 @@ export default async function DetalleModeracionPage({
                     Denunciante:
                   </span>
                   <Link
-                    href={`/usuarios/${reporte.compradorReportanteId}`}
+                    href={`/usuarios/${encodeURIComponent(reporte.compradorReportanteId)}`}
                     className="font-mono text-primary hover:underline"
                   >
                     {reporte.compradorReportanteId}
@@ -153,112 +120,8 @@ export default async function DetalleModeracionPage({
                 Seleccioná una acción para cerrar este ticket.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-4 space-y-3">
-              {/* Opción 1: Desestimar */}
-              <AlertDialog>
-                <AlertDialogTrigger
-                  className={cn(
-                    buttonVariants({ variant: "outline" }),
-                    "w-full justify-start",
-                  )}
-                >
-                  <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-500" />
-                  Desestimar Reporte
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>¿Desestimar reporte?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      La reseña es válida y no viola las políticas. El ticket se
-                      marcará como resuelto.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <form action={handleRechazar}>
-                      <button
-                        type="submit"
-                        className={cn(buttonVariants({ variant: "default" }))}
-                      >
-                        Confirmar
-                      </button>
-                    </form>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-
-              {/* Opción 2: Ocultar */}
-              <AlertDialog>
-                <AlertDialogTrigger
-                  className={cn(
-                    buttonVariants({ variant: "secondary" }),
-                    "w-full justify-start",
-                  )}
-                >
-                  <EyeOff className="w-4 h-4 mr-2 text-amber-500" />
-                  Ocultar Reseña
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      ¿Ocultar Reseña del Marketplace?
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      La reseña no se eliminará de la base de datos, pero dejará
-                      de ser visible públicamente.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <form action={handleOcultar}>
-                      <button
-                        type="submit"
-                        className={cn(buttonVariants({ variant: "default" }))}
-                      >
-                        Ocultar
-                      </button>
-                    </form>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-
-              {/* Opción 3: Eliminar */}
-              <AlertDialog>
-                <AlertDialogTrigger
-                  className={cn(
-                    buttonVariants({ variant: "destructive" }),
-                    "w-full justify-start",
-                  )}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Eliminar Permanente
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle className="text-destructive flex items-center gap-2">
-                      <AlertTriangle className="w-5 h-5" /> Peligro: Acción
-                      irreversible
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Estás a punto de eliminar esta reseña definitivamente de
-                      la base de datos.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <form action={handleEliminar}>
-                      <button
-                        type="submit"
-                        className={cn(
-                          buttonVariants({ variant: "destructive" }),
-                        )}
-                      >
-                        Eliminar
-                      </button>
-                    </form>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+            <CardContent className="p-4">
+              <ModeracionAcciones idReporte={reporte.idReporte} />
             </CardContent>
           </Card>
         </div>

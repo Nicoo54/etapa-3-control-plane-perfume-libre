@@ -1,39 +1,48 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { RolUsuario } from "./api/usuarios";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatearDinero(monto: number) {
+export function centavosAPesos(centavos: number): number {
+  return centavos / 100;
+}
+
+export function formatearDinero(montoEnCentavos: number) {
   return new Intl.NumberFormat("es-AR", {
     style: "currency",
     currency: "ARS",
     maximumFractionDigits: 0,
-  }).format(monto);
+  }).format(centavosAPesos(montoEnCentavos));
 }
 
-export function extraerRol(email: string): RolUsuario {
-  const match = email.match(/^([^+\s@]+)/);
-  if (!match) return "Comprador";
+export function buildPageQueryHref(
+  params: Record<string, string | number | undefined>,
+): string {
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "" && value !== "todos") {
+      sp.set(key, String(value));
+    }
+  }
+  return `?${sp.toString()}`;
+}
 
-  const textoExtraido = match[0].toLowerCase();
+const ALLOWED_IMAGE_HOSTS = new Set([
+  "images.unsplash.com",
+  "www.perfumerianormy.com.ar",
+]);
 
-  const mapaSinonimos: Record<string, RolUsuario> = {
-    buyer: "Comprador",
-    user: "Comprador",
-    usuario: "Comprador",
-    comprador: "Comprador",
-    seller: "Vendedor",
-    vendedor: "Vendedor",
-    admin: "Admin",
-    moderador: "Admin",
-    moderator: "Admin",
-    soporte: "Soporte",
-    support: "Soporte",
-    ship: "Soporte",
-  };
-
-  return mapaSinonimos[textoExtraido] || "Comprador";
+export function isAllowedImageUrl(url: string | undefined | null): url is string {
+  if (!url) return false;
+  if (url.startsWith("/")) return true;
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" && ALLOWED_IMAGE_HOSTS.has(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
 }

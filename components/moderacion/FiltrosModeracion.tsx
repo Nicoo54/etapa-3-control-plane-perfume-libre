@@ -1,8 +1,10 @@
 "use client";
+
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback";
 
 export function FiltrosModeracion() {
   const router = useRouter();
@@ -19,6 +21,10 @@ export function FiltrosModeracion() {
     startTransition(() => router.replace(`${pathname}?${params.toString()}`));
   };
 
+  const handleSearch = useDebouncedCallback((value: string) => {
+    handleFilter("q", value);
+  }, 300);
+
   return (
     <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
       <div className="relative w-full sm:w-72 shrink-0">
@@ -30,10 +36,11 @@ export function FiltrosModeracion() {
           placeholder="Buscar en comentario o ID..."
           className="pl-8 bg-card"
           defaultValue={searchParams.get("q")?.toString()}
-          onChange={(e) => handleFilter("q", e.target.value)}
+          onChange={(e) => handleSearch(e.target.value)}
         />
       </div>
       <select
+        aria-label="Filtrar reportes por motivo"
         className="bg-card text-foreground border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
         defaultValue={searchParams.get("motivo")?.toString() || "todos"}
         onChange={(e) => handleFilter("motivo", e.target.value)}

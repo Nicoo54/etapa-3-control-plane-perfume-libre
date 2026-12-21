@@ -11,9 +11,26 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { FiltrosProductos } from "@/components/productos/FiltrosProductos";
 import { ProductoAcciones } from "@/components/productos/ProductoAcciones";
-import { formatearDinero } from "@/lib/utils";
+import {
+  buildPageQueryHref,
+  formatearDinero,
+  isAllowedImageUrl,
+} from "@/lib/utils";
+import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, PackageSearch } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ImageIcon,
+  PackageSearch,
+  Star,
+} from "lucide-react";
+
+import {
+  estadoProductoFiltroSchema,
+  pageSchema,
+  searchQuerySchema,
+} from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -23,33 +40,35 @@ export default async function ProductosPage({
   searchParams: Promise<{ q?: string; estado?: string; page?: string }>;
 }) {
   const resolvedParams = await searchParams;
-  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const query = searchQuerySchema.parse(resolvedParams?.q);
+  const estado = estadoProductoFiltroSchema.parse(resolvedParams?.estado);
+  const currentPage = pageSchema.parse(resolvedParams?.page);
   const ITEMS_PER_PAGE = 8;
 
   const { productos, totalPages, totalCount } = await obtenerProductos({
     page: currentPage,
     limit: ITEMS_PER_PAGE,
-    q: resolvedParams?.q || "",
-    estado: resolvedParams?.estado || "todos",
+    q: query,
+    estado,
   });
 
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Catálogo Global</h2>
-          <p className="text-muted-foreground text-sm">
+          <h1 className="text-2xl font-semibold tracking-tight">Catálogo Global</h1>
+          <p className="text-muted-foreground text-sm mt-0.5">
             Control de publicaciones e inventario de vendedores.
           </p>
         </div>
         <FiltrosProductos />
       </div>
 
-      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
+      <div className="border border-border/60 rounded-sm bg-card shadow-xs overflow-hidden">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-secondary/30">
             <TableRow>
               <TableHead>Producto</TableHead>
               <TableHead>Vendedor</TableHead>
@@ -80,21 +99,47 @@ export default async function ProductosPage({
                 >
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 shrink-0 rounded-md border bg-muted flex items-center justify-center text-xs">
-                        IMG
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center text-muted-foreground">
+                        {isAllowedImageUrl(prod.imagenUrl) ? (
+                          <Image
+                            src={prod.imagenUrl}
+                            alt={prod.titulo}
+                            fill
+                            sizes="40px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="w-4 h-4 opacity-60" />
+                        )}
                       </div>
                       <div>
                         <div className="font-semibold text-foreground">
                           {prod.titulo}
                         </div>
-                        <div className="text-xs text-muted-foreground font-mono">
-                          {prod.marca} • {prod.id}
+                        <div className="text-xs text-muted-foreground font-mono flex items-center gap-2">
+                          <span>
+                            {prod.marca} • {prod.id}
+                          </span>
+                          {prod.calificacionProducto !== undefined && (
+                            <span className="inline-flex items-center gap-0.5 text-amber-500 font-sans font-medium">
+                              <Star className="w-3 h-3 fill-amber-500" />
+                              {prod.calificacionProducto.toFixed(1)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs">
-                    <div className="font-medium">{prod.vendedorNombre}</div>
+                    <div className="font-medium flex items-center gap-1.5">
+                      <span>{prod.vendedorNombre}</span>
+                      {prod.calificacionVendedor !== undefined && (
+                        <span className="inline-flex items-center gap-0.5 text-amber-500">
+                          <Star className="w-3 h-3 fill-amber-500" />
+                          {prod.calificacionVendedor.toFixed(1)}
+                        </span>
+                      )}
+                    </div>
                     <div
                       className="text-muted-foreground truncate w-24"
                       title={prod.vendedorId}
@@ -151,7 +196,11 @@ export default async function ProductosPage({
           </p>
           <div className="flex gap-2">
             <Link
-              href={`?q=${resolvedParams?.q || ""}&estado=${resolvedParams?.estado || "todos"}&page=${currentPage - 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                estado,
+                page: currentPage - 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",
@@ -162,7 +211,11 @@ export default async function ProductosPage({
               <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
             </Link>
             <Link
-              href={`?q=${resolvedParams?.q || ""}&estado=${resolvedParams?.estado || "todos"}&page=${currentPage + 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                estado,
+                page: currentPage + 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",

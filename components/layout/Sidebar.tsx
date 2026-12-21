@@ -1,92 +1,112 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
-  ArrowRightLeft,
   Users,
-  Package,
-  Star,
-  Truck,
-  Sun,
-  Moon,
   Activity,
   ChevronsLeft,
+  ClipboardList,
   ShoppingBag,
   PackageOpen,
   ShieldAlert,
+  X,
 } from "lucide-react";
-import { useState, Suspense } from "react";
-import { useTheme } from "next-themes";
-import ClerkButton from "./ClerkButton";
+import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/usuarios", label: "Usuarios", icon: Users },
+  { href: "/dashboard", label: "Resumen", icon: LayoutDashboard },
   { href: "/ordenes", label: "Órdenes", icon: ShoppingBag },
-  { href: "/productos", label: "Productos", icon: PackageOpen },
+  { href: "/productos", label: "Catálogo", icon: PackageOpen },
+  { href: "/usuarios", label: "Usuarios", icon: Users },
   { href: "/moderacion", label: "Moderación", icon: ShieldAlert },
   { href: "/alertas", label: "Alertas", icon: Activity },
+  { href: "/auditoria", label: "Auditoría", icon: ClipboardList },
 ];
 
-function SidebarInner() {
+export function Sidebar({
+  collapsed,
+  onToggleCollapse,
+  mobileOpen,
+  onCloseMobile,
+}: {
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [expanded, setExpanded] = useState(false);
-  const { theme, setTheme } = useTheme();
-
-  const currentRange = searchParams.get("rango");
-
-  const createHrefWithRange = (baseHref: string) => {
-    if (currentRange) {
-      return `${baseHref}?rango=${currentRange}`;
-    }
-    return baseHref;
-  };
 
   return (
     <>
-      <div
-        className={`shrink-0 h-screen transition-all duration-300 ${
-          expanded ? "w-64" : "w-18"
-        }`}
-      />
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-foreground/20 backdrop-blur-[1px] lg:hidden"
+          onClick={onCloseMobile}
+        />
+      )}
 
       <aside
-        onClick={() => setExpanded((prev) => !prev)}
-        className={`fixed left-0 top-0 h-screen bg-sidebar border-r border-border transition-all duration-300 ease-in-out overflow-hidden z-50 flex flex-col cursor-pointer ${
-          expanded ? "w-64" : "w-18"
-        }`}
+        onClick={onToggleCollapse}
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar border-r border-border/60 overflow-hidden transition-all duration-200 cursor-pointer lg:static lg:translate-x-0",
+          collapsed ? "lg:w-16" : "lg:w-60",
+          mobileOpen ? "translate-x-0 w-64" : "-translate-x-full w-64",
+        )}
       >
-        {expanded && (
-          <button
+        <div className="h-14 shrink-0 flex items-center justify-between px-3.5 border-b border-border/60">
+          <Link
+            href="/dashboard"
             onClick={(e) => {
               e.stopPropagation();
-              setExpanded(false);
+              onCloseMobile();
             }}
-            className="absolute right-2.5 top-5.5 w-6 h-6 flex items-center justify-center rounded-md bg-muted text-muted-foreground hover:bg-primary/15 hover:text-primary transition-colors z-10"
-            aria-label="Contraer sidebar"
+            className="flex items-center gap-2.5 min-w-0"
           >
-            <ChevronsLeft className="h-3.5 w-3.5" />
-          </button>
-        )}
+            <div className="size-8 rounded-sm flex items-center justify-center shrink-0">
+              <LayoutDashboard className="size-5 text-accent" />
+            </div>
+            {!collapsed && (
+              <span className="text-base font-semibold tracking-tight text-foreground truncate">
+                Control
+              </span>
+            )}
+          </Link>
 
-        {/* Header / Logo del Sidebar */}
-        <div className="h-16 flex items-center px-4 border-b border-border min-w-[256px]">
-          <div className="w-10 h-10 flex items-center justify-center shrink-0">
-            <LayoutDashboard className="h-7 w-7 text-primary" />
-          </div>
-          <h1
-            className={`text-xl font-bold text-primary ml-3 whitespace-nowrap transition-opacity duration-300 ${
-              expanded ? "opacity-100" : "opacity-0"
-            }`}
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleCollapse();
+              }}
+              className="hidden lg:inline-flex size-6 items-center justify-center rounded-sm bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground transition-colors"
+              aria-label="Contraer sidebar"
+            >
+              <ChevronsLeft className="size-3.5" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onCloseMobile();
+            }}
+            className="lg:hidden inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+            aria-label="Cerrar menú"
           >
-            Control
-          </h1>
+            <X className="size-4" />
+          </button>
         </div>
 
-        <nav className="flex-1 px-4 py-6 space-y-2 min-w-[256px]">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-4 space-y-1">
+          {!collapsed && (
+            <div className="px-2 pb-1.5 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              Operación
+            </div>
+          )}
           {navItems.map((item) => {
             const isActive = pathname.startsWith(item.href);
             const Icon = item.icon;
@@ -94,83 +114,32 @@ function SidebarInner() {
             return (
               <Link
                 key={item.href}
-                href={createHrefWithRange(item.href)}
-                onClick={(e) => e.stopPropagation()}
-                className={`flex items-center rounded-lg whitespace-nowrap transition-colors ${
+                href={item.href}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCloseMobile();
+                }}
+                title={collapsed ? item.label : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-sm px-2.5 py-2 text-sm transition-colors",
+                  collapsed && "lg:justify-center lg:px-0",
                   isActive
-                    ? "text-primary font-semibold"
-                    : "text-muted-foreground"
-                } ${
-                  expanded
-                    ? isActive
-                      ? "bg-primary/15"
-                      : "hover:bg-muted hover:text-foreground"
-                    : ""
-                }`}
+                    ? "bg-secondary text-foreground font-medium border-l-2 border-accent"
+                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                )}
               >
-                <div
-                  className={`w-10 h-10 flex items-center justify-center rounded-lg shrink-0 transition-colors ${
-                    !expanded && isActive ? "bg-primary/15" : ""
-                  } ${!expanded ? "hover:bg-muted" : ""}`}
-                >
-                  <Icon className="h-5 w-5" />
-                </div>
-
-                <span
-                  className={`text-sm whitespace-nowrap transition-opacity duration-300 ${
-                    expanded ? "opacity-100" : "opacity-0"
-                  }`}
-                >
-                  {item.label}
-                </span>
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    isActive ? "text-foreground" : "text-muted-foreground",
+                  )}
+                />
+                {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
         </nav>
-
-        {/* Footer del Sidebar */}
-        <div className="border-t border-border p-4 space-y-2 min-w-[256px]">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setTheme(theme === "dark" ? "light" : "dark");
-            }}
-            className={`w-full flex items-center rounded-lg whitespace-nowrap text-muted-foreground transition-colors ${
-              expanded ? "hover:bg-muted hover:text-foreground" : ""
-            }`}
-          >
-            <div
-              className={`w-10 h-10 flex items-center justify-center rounded-lg shrink-0 transition-colors ${
-                !expanded ? "hover:bg-muted" : ""
-              }`}
-            >
-              <Sun className="h-5 w-5 dark:hidden" />
-              <Moon className="h-5 w-5 hidden dark:block" />
-            </div>
-            <span
-              className={`text-sm font-medium whitespace-nowrap transition-opacity duration-300 ${
-                expanded ? "opacity-100" : "opacity-0"
-              }`}
-            >
-              Cambiar Tema
-            </span>
-          </button>
-
-          <ClerkButton expanded={expanded} />
-        </div>
       </aside>
     </>
-  );
-}
-
-export function Sidebar() {
-  return (
-    <Suspense
-      fallback={
-        <div className="w-18 shrink-0 h-screen bg-sidebar border-r border-border" />
-      }
-    >
-      <SidebarInner />
-    </Suspense>
   );
 }

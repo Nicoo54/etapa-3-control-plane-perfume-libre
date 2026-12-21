@@ -11,9 +11,20 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { FiltrosOrdenes } from "@/components/ordenes/FiltrosOrdenes";
 import { OrdenAcciones } from "@/components/ordenes/OrdenAcciones";
-import { formatearDinero } from "@/lib/utils";
+import { buildPageQueryHref, formatearDinero } from "@/lib/utils";
+import {
+  getBadgePropsEstadoEnvio,
+  getBadgePropsEstadoPago,
+} from "@/lib/order-utils";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+
+import {
+  estadoEnvioFiltroSchema,
+  estadoPagoFiltroSchema,
+  pageSchema,
+  searchQuerySchema,
+} from "@/lib/validation/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +40,10 @@ export default async function OrdenesPage({
 }) {
   const resolvedParams = await searchParams;
 
-  const query = resolvedParams?.q || "";
-  const estadoPago = resolvedParams?.pago || "todos";
-  const estadoEnvio = resolvedParams?.envio || "todos";
-  const currentPage = parseInt(resolvedParams?.page || "1", 10);
+  const query = searchQuerySchema.parse(resolvedParams?.q);
+  const estadoPago = estadoPagoFiltroSchema.parse(resolvedParams?.pago);
+  const estadoEnvio = estadoEnvioFiltroSchema.parse(resolvedParams?.envio);
+  const currentPage = pageSchema.parse(resolvedParams?.page);
   const ITEMS_PER_PAGE = 8;
 
   const { ordenes, totalPages, totalCount } = await obtenerOrdenes({
@@ -46,22 +57,22 @@ export default async function OrdenesPage({
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Registro de Órdenes
-          </h2>
-          <p className="text-muted-foreground text-sm">
+          </h1>
+          <p className="text-muted-foreground text-sm mt-0.5">
             Auditoría y resolución de conflictos transaccionales.
           </p>
         </div>
         <FiltrosOrdenes />
       </div>
 
-      <div className="border rounded-xl bg-card shadow-sm overflow-hidden">
+      <div className="border border-border/60 rounded-sm bg-card shadow-xs overflow-hidden">
         <Table>
-          <TableHeader className="bg-muted/50">
+          <TableHeader className="bg-secondary/30">
             <TableRow>
               <TableHead>ID Orden</TableHead>
               <TableHead>Fecha</TableHead>
@@ -112,29 +123,31 @@ export default async function OrdenesPage({
                     {formatearDinero(orden.total)}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        orden.estadoPago === "Pagado" ? "default" : "secondary"
-                      }
-                    >
-                      {orden.estadoPago}
-                    </Badge>
+                    {(() => {
+                      const pagoBadge = getBadgePropsEstadoPago(
+                        orden.estadoPago,
+                      );
+                      return (
+                        <Badge variant={pagoBadge.variant}>
+                          {pagoBadge.label}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      variant={
-                        orden.estadoEnvio === "Entregado"
-                          ? "outline"
-                          : "default"
-                      }
-                      className={
-                        orden.estadoEnvio === "En Tránsito"
-                          ? "bg-blue-600 hover:bg-blue-700 text-white"
-                          : ""
-                      }
-                    >
-                      {orden.estadoEnvio}
-                    </Badge>
+                    {(() => {
+                      const envioBadge = getBadgePropsEstadoEnvio(
+                        orden.estadoEnvio,
+                      );
+                      return (
+                        <Badge
+                          variant={envioBadge.variant}
+                          className={envioBadge.className}
+                        >
+                          {envioBadge.label}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell className="text-right">
                     <OrdenAcciones id={orden.id} />
@@ -155,7 +168,12 @@ export default async function OrdenesPage({
           </p>
           <div className="flex gap-2">
             <Link
-              href={`?q=${query}&pago=${estadoPago}&envio=${estadoEnvio}&page=${currentPage - 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                pago: estadoPago,
+                envio: estadoEnvio,
+                page: currentPage - 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",
@@ -166,7 +184,12 @@ export default async function OrdenesPage({
               <ChevronLeft className="w-4 h-4 mr-1" /> Anterior
             </Link>
             <Link
-              href={`?q=${query}&pago=${estadoPago}&envio=${estadoEnvio}&page=${currentPage + 1}`}
+              href={buildPageQueryHref({
+                q: query,
+                pago: estadoPago,
+                envio: estadoEnvio,
+                page: currentPage + 1,
+              })}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",
