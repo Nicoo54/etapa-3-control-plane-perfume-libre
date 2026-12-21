@@ -144,8 +144,7 @@ export async function obtenerUsuarios(
   });
 
   const usuarios: UsuarioResumen[] = response.data.map((user) => {
-    const emailPrincipal =
-      user.emailAddresses[0]?.emailAddress || "Sin email";
+    const emailPrincipal = user.emailAddresses[0]?.emailAddress || "Sin email";
 
     const nombreCompleto =
       `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
@@ -189,6 +188,22 @@ export async function obtenerDetalleUsuario(
     user = await client.users.getUser(parsedId.data);
   } catch (error) {
     if (isClerkNotFoundError(error)) {
+      if (!isRealApiEnabled()) {
+        return {
+          id: parsedId.data,
+          nombre: "Vendedor Genérico",
+          email: "vendedor.mock@perfumelibre.local",
+          rol: "Vendedor",
+          estado: "Activo",
+          fechaRegistro: "2026-01-15T12:00:00.000Z",
+          sellerInfo: {
+            productosActivos: 12,
+            ventasTotales: 48,
+            calificacion: 4.7,
+            reportesRecibidos: 0,
+          },
+        };
+      }
       return null;
     }
     throw error;
