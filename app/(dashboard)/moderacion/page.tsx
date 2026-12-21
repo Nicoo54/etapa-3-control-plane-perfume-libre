@@ -55,10 +55,10 @@ export default async function ModeracionPage({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
             Centro de Moderación
             {totalCount > 0 && (
               <Badge
@@ -68,7 +68,7 @@ export default async function ModeracionPage({
                 {totalCount} Pendientes
               </Badge>
             )}
-          </h2>
+          </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             Revisión de reportes, spam y contenido ofensivo.
           </p>

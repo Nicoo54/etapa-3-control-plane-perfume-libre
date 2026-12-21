@@ -36,7 +36,7 @@ export default async function DetalleProductoPage({
   if (!prod) notFound();
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto">
       <Link
         href="/productos"
         className={buttonVariants({ variant: "ghost", size: "sm" })}

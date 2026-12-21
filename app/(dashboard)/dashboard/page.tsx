@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default function GeneralPage() {
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       {/* Header */}
       <div className="border-b border-border/60 pb-4">
         <h1 className="text-2xl font-semibold text-foreground tracking-tight">
@@ -27,10 +27,10 @@ export default function GeneralPage() {
       <Card className="border-l-2 border-l-accent bg-card">
         <CardContent className="flex flex-col sm:flex-row items-start sm:items-center justify-between py-2 gap-4">
           <div>
-            <h3 className="font-semibold text-base flex items-center gap-2 text-foreground">
+            <h2 className="font-semibold text-base flex items-center gap-2 text-foreground">
               <ShieldAlert className="w-4 h-4 text-accent" />
               Motor de Anomalías Activado
-            </h3>
+            </h2>
             <CardDescription className="mt-1 text-xs sm:text-sm">
               El sistema de escaneo automático está monitoreando precios
               inusuales, fraudes logísticos y comportamiento sospechoso en

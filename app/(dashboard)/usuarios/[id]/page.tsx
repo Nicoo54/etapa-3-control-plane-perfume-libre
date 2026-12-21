@@ -35,7 +35,7 @@ export default async function DetalleUsuarioPage({
   if (!usuario) notFound();
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-5xl mx-auto">
       <Link
         href="/usuarios"
         className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -95,9 +95,9 @@ export default async function DetalleUsuarioPage({
       {/* MÉTRICAS VENDEDOR */}
       {usuario.sellerInfo && (
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
             <Store className="w-5 h-5 text-primary" /> Métricas de Vendedor
-          </h3>
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link href={`/productos?q=${usuario.id}`} className="block group">
               <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">
@@ -173,10 +173,10 @@ export default async function DetalleUsuarioPage({
       {/* MÉTRICAS COMPRADOR */}
       {usuario.buyerInfo && (
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold flex items-center gap-2 mt-8">
+          <h2 className="text-lg font-semibold flex items-center gap-2 mt-8">
             <ShoppingBag className="w-5 h-5 text-primary" /> Historial de
             Comprador
-          </h3>
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Link href={`/ordenes?q=${usuario.id}`} className="block group">
               <Card className="bg-card shadow-sm hover:border-primary/50 transition-colors h-full">

@@ -118,7 +118,6 @@ export async function obtenerProductos(
     });
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
   let filtrados = [...mockProductos];
 
   if (q) {
@@ -166,7 +165,6 @@ export async function obtenerDetalleProducto(
     );
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
   return mockProductos.find((p) => p.id === parsedId.data) || null;
 }
 
@@ -221,7 +219,6 @@ export async function toggleEstadoProducto(
       return { ok: false, error: message };
     }
   } else {
-    await new Promise((resolve) => setTimeout(resolve, 400));
     const prodIndex = mockProductos.findIndex((p) => p.id === parsedId.data);
     if (prodIndex > -1) {
       mockProductos[prodIndex].estado = nuevoEstado;
@@ -278,7 +275,6 @@ export async function borrarProducto(id: string): Promise<ActionResult> {
       return { ok: false, error: message };
     }
   } else {
-    await new Promise((resolve) => setTimeout(resolve, 400));
     const prodIndex = mockProductos.findIndex((p) => p.id === parsedId.data);
     if (prodIndex > -1) {
       mockProductos[prodIndex].estado = "borrado";

@@ -65,9 +65,9 @@ export function SystemStatusWidget() {
       <div className="flex items-center justify-between px-5 py-3.5 bg-secondary/30 border-b border-border/40">
         <div className="flex items-center space-x-2">
           <Activity className="w-4 h-4 text-accent" />
-          <h3 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             Estado de la Plataforma
-          </h3>
+          </h2>
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs font-mono tabular-nums text-muted-foreground hidden sm:inline-block">

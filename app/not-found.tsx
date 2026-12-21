@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 export default function GlobalNotFound() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh] px-4 text-center animate-in fade-in duration-500">
+    <div className="flex flex-col items-center justify-center min-h-[70vh] px-4 text-center">
       <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-6">
         <FileQuestion className="w-10 h-10 text-muted-foreground" />
       </div>

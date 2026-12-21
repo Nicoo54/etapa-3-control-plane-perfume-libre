@@ -203,8 +203,6 @@ async function ejecutarAccionOrden(
       });
       return { ok: false, error: message };
     }
-  } else {
-    await new Promise((resolve) => setTimeout(resolve, 400));
   }
 
   await registrarAuditLog({
@@ -237,8 +235,6 @@ async function obtenerOrdenesMock(
   params: Required<FiltrosOrdenesParams>,
 ): Promise<RespuestaOrdenesPaginadas> {
   const { page, limit, q, estadoPago, estadoEnvio } = params;
-
-  await new Promise((resolve) => setTimeout(resolve, 300));
 
   const todasLasOrdenes: OrdenResumen[] = [
     {
@@ -312,7 +308,6 @@ async function obtenerOrdenesMock(
 }
 
 async function obtenerDetalleOrdenMock(id: string): Promise<OrdenDetalle> {
-  await new Promise((resolve) => setTimeout(resolve, 400));
   const perfumeBase = mockPerfumes[0];
 
   return {

@@ -45,6 +45,9 @@ export default function RootLayout({
         className={cn("font-sans", geistSans.variable, geistMono.variable)}
         suppressHydrationWarning
       >
+        <head>
+          <link rel="preconnect" href="https://img.clerk.com" crossOrigin="anonymous" />
+        </head>
         <body className="bg-background text-foreground font-sans antialiased min-h-screen overflow-x-hidden">
           <ThemeProvider
             attribute="class"

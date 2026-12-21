@@ -40,6 +40,7 @@ export function FiltrosModeracion() {
         />
       </div>
       <select
+        aria-label="Filtrar reportes por motivo"
         className="bg-card text-foreground border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
         defaultValue={searchParams.get("motivo")?.toString() || "todos"}
         onChange={(e) => handleFilter("motivo", e.target.value)}

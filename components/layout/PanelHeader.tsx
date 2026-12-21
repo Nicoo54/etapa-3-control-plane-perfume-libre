@@ -75,18 +75,20 @@ export function PanelHeader({
             </span>
           </div>
 
-          <ClerkLoading>
-            <div className="size-7 rounded-sm bg-muted animate-pulse" />
-          </ClerkLoading>
-          <ClerkLoaded>
-            <UserButton
-              appearance={{
-                elements: {
-                  avatarBox: "w-7 h-7 rounded-sm",
-                },
-              }}
-            />
-          </ClerkLoaded>
+          <div className="size-7 flex items-center justify-center shrink-0">
+            <ClerkLoading>
+              <div className="size-7 rounded-sm bg-muted animate-pulse" />
+            </ClerkLoading>
+            <ClerkLoaded>
+              <UserButton
+                appearance={{
+                  elements: {
+                    avatarBox: "w-7 h-7 rounded-sm",
+                  },
+                }}
+              />
+            </ClerkLoaded>
+          </div>
         </div>
       </div>
     </header>

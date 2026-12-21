@@ -160,8 +160,6 @@ export async function obtenerReportesPendientes(
     });
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
   let filtrados = mockReportes.filter((r) => r.estado === "pendiente");
 
   if (q) {
@@ -203,7 +201,6 @@ export async function obtenerDetalleReporte(
     );
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
   return mockReportes.find((r) => r.idReporte === parsedId.data) || null;
 }
 
@@ -250,7 +247,6 @@ export async function ejecutarModeracion(
       return { ok: false, error: message };
     }
   } else {
-    await new Promise((resolve) => setTimeout(resolve, 400));
     const repIndex = mockReportes.findIndex(
       (r) => r.idReporte === parsedId.data,
     );

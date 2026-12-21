@@ -40,6 +40,7 @@ export function FiltrosProductos() {
         />
       </div>
       <select
+        aria-label="Filtrar productos por estado"
         className="bg-card text-foreground border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
         defaultValue={searchParams.get("estado")?.toString() || "todos"}
         onChange={(e) => handleFilter("estado", e.target.value)}

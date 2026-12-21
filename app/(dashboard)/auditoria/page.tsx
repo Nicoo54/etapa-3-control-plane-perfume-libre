@@ -46,12 +46,12 @@ export default async function AuditoriaPage({
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-border/60 pb-4">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
             Registro de Auditoría
-          </h2>
+          </h1>
           <p className="text-muted-foreground text-sm mt-0.5">
             Historial persistente de acciones administrativas ejecutadas en el
             Control Plane.

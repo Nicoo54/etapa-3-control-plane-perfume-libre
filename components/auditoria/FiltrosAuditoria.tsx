@@ -46,6 +46,7 @@ export function FiltrosAuditoria() {
       </div>
 
       <select
+        aria-label="Filtrar auditoría por tipo de entidad"
         className="bg-card text-foreground border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
         defaultValue={searchParams.get("tipo")?.toString() || "todos"}
         onChange={(e) => handleFilter("tipo", e.target.value)}

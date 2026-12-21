@@ -46,6 +46,7 @@ export function FiltrosOrdenes() {
       </div>
 
       <select
+        aria-label="Filtrar órdenes por estado de pago"
         className="bg-card text-foreground border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
         defaultValue={searchParams.get("pago")?.toString() || "todos"}
         onChange={(e) => handleFilter("pago", e.target.value)}
@@ -57,6 +58,7 @@ export function FiltrosOrdenes() {
       </select>
 
       <select
+        aria-label="Filtrar órdenes por estado de envío"
         className="bg-card text-foreground border border-input rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
         defaultValue={searchParams.get("envio")?.toString() || "todos"}
         onChange={(e) => handleFilter("envio", e.target.value)}

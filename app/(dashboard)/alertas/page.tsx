@@ -38,9 +38,9 @@ export default async function AlertasPage() {
   });
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-6">
       <div className="border-b border-border/60 pb-4">
-        <h2 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
           Monitoreo de Anomalías
           {alertas.length > 0 && (
             <span className="flex h-2.5 w-2.5 relative ml-1">
@@ -48,7 +48,7 @@ export default async function AlertasPage() {
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive"></span>
             </span>
           )}
-        </h2>
+        </h1>
         <p className="text-muted-foreground text-sm mt-0.5">
           Detección automática de fraudes, problemas logísticos y comportamiento
           tóxico.

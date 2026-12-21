@@ -48,7 +48,7 @@ export default async function DetalleOrdenPage({
   if (!orden) notFound();
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-5xl mx-auto">
       <Link
         href="/ordenes"
         className={buttonVariants({ variant: "ghost", size: "sm" })}

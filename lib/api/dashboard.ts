@@ -51,8 +51,6 @@ export async function obtenerEstadoServicios(): Promise<ServicioStatus[]> {
     ]);
   }
 
-  await new Promise((resolve) => setTimeout(resolve, 400));
-
   return [
     {
       nombre: "Buyer App",
@@ -102,8 +100,6 @@ export async function obtenerMetricasGlobales(): Promise<MetricasDashboard> {
       reportesPendientes: dataFeedback.reportesPendientes.toString(),
     };
   }
-
-  await new Promise((resolve) => setTimeout(resolve, 300));
 
   return {
     usuariosActivos: "1.248",
