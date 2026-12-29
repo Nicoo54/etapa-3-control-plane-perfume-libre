@@ -5,7 +5,7 @@ Panel de administración centralizado (Etapa 3 — [Proyecto IAW 2026](https://i
 - **Deploy en Vercel:** https://control-plane-perfume-libre.vercel.app/
 - **Enunciado:** <https://iaw-2026.github.io/proyecto/>
 
-> **Nota de diseño:** Por la naturaleza de la aplicación (panel de analítica con gráficos, tablas y métricas consolidadas), se priorizó la **vista de escritorio (PC)** por sobre la vista móvil para ofrecer una mejor lectura y experiencia de análisis.
+> **Nota de diseño:** Por la naturaleza operativa de la aplicación (panel de administración con tablas densas, filtros, auditoría de eventos y gestión de usuarios/catálogo), se priorizó la vista de escritorio (PC) por sobre la vista móvil para ofrecer una mejor legibilidad y agilidad en las tareas administrativas.
 
 ## Funcionalidades principales
 
