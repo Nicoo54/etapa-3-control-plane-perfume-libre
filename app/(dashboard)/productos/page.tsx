@@ -121,7 +121,7 @@ export default async function ProductosPage({
                             {prod.marca} • {prod.id}
                           </span>
                           {prod.calificacionProducto !== undefined && (
-                            <span className="inline-flex items-center gap-0.5 text-amber-500 font-sans font-medium">
+                            <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-400 font-sans font-medium">
                               <Star className="w-3 h-3 fill-amber-500" />
                               {prod.calificacionProducto.toFixed(1)}
                             </span>
@@ -134,7 +134,7 @@ export default async function ProductosPage({
                     <div className="font-medium flex items-center gap-1.5">
                       <span>{prod.vendedorNombre}</span>
                       {prod.calificacionVendedor !== undefined && (
-                        <span className="inline-flex items-center gap-0.5 text-amber-500">
+                        <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-400">
                           <Star className="w-3 h-3 fill-amber-500" />
                           {prod.calificacionVendedor.toFixed(1)}
                         </span>
@@ -170,7 +170,7 @@ export default async function ProductosPage({
                       }
                       className={
                         prod.estado === "activo"
-                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                          ? "bg-emerald-500/10 text-emerald-800 border-emerald-500/20 dark:text-emerald-300"
                           : ""
                       }
                     >

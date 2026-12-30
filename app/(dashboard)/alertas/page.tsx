@@ -27,9 +27,9 @@ export default async function AlertasPage() {
   };
 
   const badgeSeveridad = {
-    ALTA: "bg-red-500/10 text-red-600 border-red-500/20",
-    MEDIA: "bg-amber-500/10 text-amber-600 border-amber-500/20",
-    BAJA: "bg-blue-500/10 text-blue-600 border-blue-500/20",
+    ALTA: "bg-red-500/10 text-red-800 border-red-500/20 dark:text-red-300",
+    MEDIA: "bg-amber-500/10 text-amber-800 border-amber-500/20 dark:text-amber-300",
+    BAJA: "bg-blue-500/10 text-blue-800 border-blue-500/20 dark:text-blue-300",
   };
 
   const alertasOrdenadas = [...alertas].sort((a, b) => {
@@ -90,9 +90,9 @@ export default async function AlertasPage() {
                     </div>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold text-foreground">
+                        <h2 className="font-semibold text-foreground">
                           {alerta.titulo}
-                        </h3>
+                        </h2>
                         <Badge
                           variant="outline"
                           className={badgeSeveridad[alerta.severidad]}
@@ -103,7 +103,7 @@ export default async function AlertasPage() {
                       <p className="text-sm text-muted-foreground">
                         {alerta.descripcion}
                       </p>
-                      <p className="text-xs text-muted-foreground/70 mt-2 font-mono">
+                      <p className="text-xs text-muted-foreground mt-2 font-mono">
                         ID Detección: {alerta.id} • Ref: {alerta.entidadId}
                       </p>
                     </div>
