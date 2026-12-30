@@ -134,7 +134,7 @@ export default async function AuditoriaPage({
                       }
                       className={
                         log.status === "SUCCESS"
-                          ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                          ? "bg-emerald-500/10 text-emerald-800 border-emerald-500/20 dark:text-emerald-300"
                           : ""
                       }
                     >

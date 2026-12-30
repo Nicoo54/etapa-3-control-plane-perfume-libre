@@ -61,7 +61,7 @@ export default async function DetalleProductoPage({
               }
               className={
                 prod.estado === "activo"
-                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                  ? "bg-emerald-500/10 text-emerald-800 border-emerald-500/20 dark:text-emerald-300"
                   : ""
               }
             >
@@ -162,7 +162,7 @@ export default async function DetalleProductoPage({
                   <div className="flex items-center gap-2">
                     <p className="font-semibold">{prod.vendedorNombre}</p>
                     {prod.calificacionVendedor !== undefined && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-500">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
                         <Star className="w-3.5 h-3.5 fill-amber-500" />
                         {prod.calificacionVendedor.toFixed(1)} / 5
                       </span>
