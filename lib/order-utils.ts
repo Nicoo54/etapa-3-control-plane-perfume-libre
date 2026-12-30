@@ -68,7 +68,7 @@ export function getBadgePropsEstadoEnvio(estado: string): {
     case "PREPARANDO":
       return {
         variant: "secondary",
-        className: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+        className: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
         label,
       };
     case "CANCELADO":

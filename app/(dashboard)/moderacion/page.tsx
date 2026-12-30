@@ -48,10 +48,10 @@ export default async function ModeracionPage({
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   const motivosBadge: Record<string, string> = {
-    INAPROPIADO: "bg-orange-500/10 text-orange-600 border-orange-500/20",
-    LENGUAJE_OFENSIVO: "bg-red-500/10 text-red-600 border-red-500/20",
-    SPAM: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-    FALSO_NO_APLICA: "bg-slate-500/10 text-slate-600 border-slate-500/20",
+    INAPROPIADO: "bg-orange-500/10 text-orange-800 border-orange-500/20 dark:text-orange-300",
+    LENGUAJE_OFENSIVO: "bg-red-500/10 text-red-800 border-red-500/20 dark:text-red-300",
+    SPAM: "bg-blue-500/10 text-blue-800 border-blue-500/20 dark:text-blue-300",
+    FALSO_NO_APLICA: "bg-slate-500/10 text-slate-700 border-slate-500/20 dark:text-slate-300",
   };
 
   return (
